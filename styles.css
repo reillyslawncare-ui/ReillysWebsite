@@ -162,3 +162,19 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
   .emergency-grid { grid-template-columns: 1fr; gap: 28px; }
   .btn.emergency-call { display: block; text-align: center; }
 }
+
+/* Home hero with instant estimate tool */
+.hero-est { padding: 64px 0 72px; }
+.hero-est-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: start; }
+.hero-est h1 { font-size: clamp(2.1rem, 4.6vw, 3.2rem); }
+.hero-badge { display: inline-block; background: var(--accent); color: var(--white); font-weight: 700; padding: 5px 14px; border-radius: 999px; font-size: .9rem; letter-spacing: .03em; }
+.hero-steps { margin: 18px 0 18px; padding-left: 22px; font-size: 1.15rem; display: grid; gap: 6px; }
+.hero-trust { opacity: .9; font-size: .98rem; }
+.hero-est .est { max-width: none; color: var(--text); }
+.hero-est .est-card { box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.hero-est .est-card a:not(.btn) { color: var(--green); }
+@media (max-width: 900px) {
+  .hero-est { padding: 40px 0 52px; }
+  .hero-est-grid { grid-template-columns: 1fr; gap: 24px; }
+  .hero-est .hero-steps, .hero-est .hero-trust, .hero-est .actions { display: none; }
+}

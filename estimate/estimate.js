@@ -81,7 +81,7 @@
       ${!p.includeStump ? `<p>Add stump grinding for about ${money(p.stumpPrice)}.</p>` : ""}
       <p class="note">This is an estimate from your photos. We confirm the final price before any work starts, and we'll always tell you first if the job is different from what the photo showed.</p>
       <div class="est-actions">
-        <a class="btn" href="#bookForm">Lock in this estimate</a>
+        <a class="btn" href="#bookForm">Approve &amp; pick a date</a>
         <a class="btn outline" href="tel:+16158012496">Call (615) 801-2496</a>
       </div>
       <p style="margin-top:14px"><button type="button" class="linkbtn" id="estAgain">Try different photos</button></p>`;
@@ -117,8 +117,26 @@
     } catch { /* older browsers: photos just won't attach */ }
     book.hidden = false;
     const d = $("bk-date");
-    if (d) { const t = new Date(); t.setDate(t.getDate() + 1); d.min = t.toISOString().slice(0, 10); }
+    if (d) d.min = earliestDate();
   }
+
+  // Whole-day jobs: the earliest day must start at least 24 hours from now.
+  function earliestDate() {
+    const t = new Date(Date.now() + 24 * 3600 * 1000);
+    if (t.getHours() || t.getMinutes()) t.setDate(t.getDate() + 1);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`;
+  }
+
+  book.addEventListener("submit", (e) => {
+    const d = $("bk-date");
+    if (d && d.value && d.value < earliestDate()) {
+      e.preventDefault();
+      d.setCustomValidity("Please pick a date at least 24 hours from now.");
+      d.reportValidity();
+    }
+  });
+  if ($("bk-date")) $("bk-date").addEventListener("input", (e) => e.target.setCustomValidity(""));
 
   result.addEventListener("click", (e) => {
     if (e.target.id === "estAgain") { book.hidden = true; show(form); form.scrollIntoView({ behavior: "smooth" }); }

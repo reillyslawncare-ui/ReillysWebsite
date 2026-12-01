@@ -89,12 +89,11 @@
       <div><label for="bk-phone">Phone Number</label><input id="bk-phone" type="tel" name="phone" required autocomplete="tel"></div>
       <div><label for="bk-email">Email (optional)</label><input id="bk-email" type="email" name="email" autocomplete="email"></div>
       <div><label for="bk-address">Property Address</label><input id="bk-address" name="address" required autocomplete="street-address"></div>
-      <div class="two-up">
-        <div><label for="bk-date">Preferred Date</label><input id="bk-date" type="date" name="preferred_date" required></div>
-        <div><label for="bk-time">Preferred Time</label><select id="bk-time" name="preferred_time"><option>Anytime</option><option>Morning</option><option>Afternoon</option></select></div>
-      </div>
+      <div><label for="bk-date">Schedule Date</label><input id="bk-date" type="date" name="schedule_date" required>
+        <p class="bk-note">Full-day appointment: our crew can arrive any time that day. Dates start at least 24 hours out.</p></div>
+      <input type="hidden" name="appointment" value="Full day">
       <div><button class="btn" type="submit">Approve &amp; Schedule My Job</button></div>
-      <p class="bk-note">We'll call to confirm before your date is set.</p>
+      <p class="bk-note">We'll call to confirm the final price and your date.</p>
     </form>
   </div>
 </section>
