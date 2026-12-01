@@ -215,3 +215,9 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 @media (max-width: 800px) {
   .btn.upload-btn { display: flex; width: 100%; }
 }
+
+/* Bigger phone number in the top bar */
+.topbar { font-size: .95rem; padding: 8px 12px; }
+.topbar a[href^="tel:"] { font-size: 1.35rem; font-weight: 800; white-space: nowrap; margin-left: 4px; }
+.topbar a[href^="tel:"]::before { content: "\260E\FE0E  "; font-size: 1.1rem; }
+@media (max-width: 600px) { .topbar a[href^="tel:"] { display: block; font-size: 1.45rem; margin: 2px 0 0; } }
