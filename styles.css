@@ -129,3 +129,15 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
   .hero-grid { grid-template-columns: 1fr; gap: 32px; }
   .hero-video { width: min(100%, 320px); margin: 0 auto; }
 }
+
+/* Blog */
+.post { max-width: 760px; }
+.post h2 { font-size: 1.5rem; margin-top: 1.6em; }
+.post ul { padding-left: 22px; }
+.post li { margin-bottom: 6px; }
+.post-meta { margin: 0 0 12px; opacity: .85; }
+.post-meta a { color: var(--white); }
+.post-card { display: block; text-decoration: none; color: var(--text); }
+.post-card:hover { border-color: var(--green); }
+.post-card span { color: var(--green); font-weight: 700; }
+.post-date { margin: 0 0 6px; font-size: .9rem; color: var(--muted); }
