@@ -221,3 +221,8 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .topbar a[href^="tel:"] { font-size: 1.35rem; font-weight: 800; white-space: nowrap; margin-left: 4px; }
 .topbar a[href^="tel:"]::before { content: "\260E\FE0E  "; font-size: 1.1rem; }
 @media (max-width: 600px) { .topbar a[href^="tel:"] { display: block; font-size: 1.45rem; margin: 2px 0 0; } }
+
+/* Firewood page */
+.fw-price { text-align: center; }
+.fw-amount { font-size: 2.2rem; font-weight: 800; color: var(--accent); margin: 0 0 .4em; }
+.fw-note { margin-top: 24px; color: var(--muted); }
