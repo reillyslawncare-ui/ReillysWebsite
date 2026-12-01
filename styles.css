@@ -226,3 +226,8 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .fw-price { text-align: center; }
 .fw-amount { font-size: 2.2rem; font-weight: 800; color: var(--accent); margin: 0 0 .4em; }
 .fw-note { margin-top: 24px; color: var(--muted); }
+
+/* Firewood pickup area map */
+.fw-map { margin: 18px 0 0; }
+.fw-map iframe { display: block; width: 100%; height: 340px; border: 0; border-radius: var(--radius); box-shadow: 0 8px 22px -14px rgba(0,0,0,.4); }
+.fw-map figcaption { margin-top: 8px; font-size: .95rem; color: var(--muted); }
