@@ -62,7 +62,16 @@
       </label>
       <div id="estPreview" class="pq-preview" aria-live="polite"></div>
 
-      <h2>2. Anything we should know? <span class="opt">(optional)</span></h2>
+      <h2>2. Your contact info</h2>
+      <p class="est-sub">So we can follow up on your price.</p>
+      <div class="est-contact">
+        <div><label for="estName">Name</label><input id="estName" required autocomplete="name"></div>
+        <div><label for="estPhone">Phone Number</label><input id="estPhone" type="tel" required autocomplete="tel"></div>
+        <div><label for="estEmail">Email <span class="opt">(optional)</span></label><input id="estEmail" type="email" autocomplete="email"></div>
+        <div><label for="estAddress">Property Address</label><input id="estAddress" required autocomplete="street-address"></div>
+      </div>
+
+      <h2>3. Anything we should know? <span class="opt">(optional)</span></h2>
       <textarea id="estNotes" maxlength="500" placeholder="e.g. Leaning toward the house, in the fenced backyard, power line runs through it"></textarea>
       <label class="check"><input type="checkbox" id="estStump" checked> Also grind the stump</label>
 
@@ -88,10 +97,11 @@
       <input type="hidden" name="ai_details" id="bkDetails">
       <input type="hidden" name="customer_notes" id="bkNotes">
       <input type="file" name="photos" id="bkPhotos" multiple hidden>
-      <div><label for="bk-name">Name</label><input id="bk-name" name="name" required autocomplete="name"></div>
-      <div><label for="bk-phone">Phone Number</label><input id="bk-phone" type="tel" name="phone" required autocomplete="tel"></div>
-      <div><label for="bk-email">Email (optional)</label><input id="bk-email" type="email" name="email" autocomplete="email"></div>
-      <div><label for="bk-address">Property Address</label><input id="bk-address" name="address" required autocomplete="street-address"></div>
+      <input type="hidden" name="name" id="bk-name">
+      <input type="hidden" name="phone" id="bk-phone">
+      <input type="hidden" name="email" id="bk-email">
+      <input type="hidden" name="address" id="bk-address">
+      <p class="bk-who" id="bkWho"></p>
       <div><label for="bk-date">Schedule Date</label><input id="bk-date" type="date" name="schedule_date" required>
         <p class="bk-note">Full-day appointment: our crew can arrive any time that day. Pick a day at least 24 hours out, Monday to Saturday (no Sundays).</p></div>
       <input type="hidden" name="appointment" value="Full day">

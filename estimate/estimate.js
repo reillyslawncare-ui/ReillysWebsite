@@ -106,7 +106,35 @@
     return "No instant price: " + reason;
   }
 
+  const contact = () => ({
+    name: $("estName").value.trim(), phone: $("estPhone").value.trim(),
+    email: $("estEmail").value.trim(), address: $("estAddress").value.trim(),
+  });
+
+  // Emails Reilly's every instant-quote lead, even if the customer doesn't approve it.
+  let leadSent = false;
+  function sendLead(summary) {
+    if (leadSent) return;
+    leadSent = true;
+    const c = contact();
+    fetch("https://formsubmit.co/ajax/reillys.tree.services@gmail.com", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        _subject: "New instant quote lead - website", _template: "table",
+        name: c.name, phone: c.phone, email: c.email || "(none)", address: c.address,
+        instant_estimate: summary, customer_notes: $("estNotes").value || "(none)",
+        status: "Saw the price, has NOT approved yet",
+      }),
+    }).catch(() => {});
+  }
+
   function fillBooking(summary, data) {
+    const c = contact();
+    $("bk-name").value = c.name; $("bk-phone").value = c.phone;
+    $("bk-email").value = c.email; $("bk-address").value = c.address;
+    const who = $("bkWho");
+    if (who) who.textContent = `${c.name} \u00B7 ${c.phone} \u00B7 ${c.address}`;
     $("bkEstimate").value = summary;
     $("bkDetails").value = data && data.tree ? JSON.stringify(data.tree) : "";
     $("bkNotes").value = $("estNotes").value;
@@ -148,13 +176,18 @@
   });
 
   result.addEventListener("click", (e) => {
-    if (e.target.id === "estAgain") { book.hidden = true; show(form); form.scrollIntoView({ behavior: "smooth" }); }
+    if (e.target.id === "estAgain") { leadSent = false; book.hidden = true; show(form); form.scrollIntoView({ behavior: "smooth" }); }
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.textContent = "";
     if (!photos.length) { err.textContent = "Add at least one photo of the tree."; return; }
+    for (const id of ["estName", "estPhone", "estAddress"]) {
+      const el = $(id);
+      if (!el.value.trim()) { err.textContent = "Please fill in your name, phone number and property address."; el.focus(); return; }
+    }
+    if ($("estPhone").value.replace(/\D/g, "").length < 10) { err.textContent = "Please enter a full phone number."; $("estPhone").focus(); return; }
     go.disabled = true; show(wait);
     try {
       const res = await fetch(API, {
@@ -169,11 +202,11 @@
         throw new Error(m || "Something went wrong getting your estimate. Please try again, or send your photos below and we'll price it ourselves.");
       }
       const summary = data.price.ok ? renderPrice(data) : renderNoPrice(data.price.reason, data.tree);
-      show(result); fillBooking(summary, data);
+      show(result); fillBooking(summary, data); sendLead(summary);
       result.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (ex) {
       show(form); err.textContent = ex.message;
-      fillBooking("No instant price (error)", null);
+      fillBooking("No instant price (error)", null); sendLead("No instant price (error)");
     } finally { go.disabled = false; }
   });
 }

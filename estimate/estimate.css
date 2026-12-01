@@ -40,3 +40,11 @@
 @media (max-width: 500px) { #bookForm .two-up { grid-template-columns: 1fr; } }
 
 #est [hidden] { display: none !important; }
+
+/* Contact info before the estimate */
+.est-sub { margin: -4px 0 12px; color: var(--muted); font-size: .95rem; }
+.est-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-bottom: 6px; }
+.est-contact label { font-weight: 600; display: block; margin-bottom: 4px; }
+.est-contact input { width: 100%; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; }
+@media (max-width: 560px) { .est-contact { grid-template-columns: 1fr; } }
+.bk-who { margin: 0; padding: 10px 12px; background: var(--green-light); border-radius: 8px; font-weight: 600; }
