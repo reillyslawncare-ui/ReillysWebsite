@@ -124,19 +124,28 @@
   function earliestDate() {
     const t = new Date(Date.now() + 24 * 3600 * 1000);
     if (t.getHours() || t.getMinutes()) t.setDate(t.getDate() + 1);
+    if (t.getDay() === 0) t.setDate(t.getDate() + 1); // no Sunday work
     const p = (n) => String(n).padStart(2, "0");
     return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`;
   }
 
   book.addEventListener("submit", (e) => {
     const d = $("bk-date");
-    if (d && d.value && d.value < earliestDate()) {
-      e.preventDefault();
-      d.setCustomValidity("Please pick a date at least 24 hours from now.");
-      d.reportValidity();
-    }
+    const msg = dateProblem(d && d.value);
+    if (msg) { e.preventDefault(); d.setCustomValidity(msg); d.reportValidity(); }
   });
-  if ($("bk-date")) $("bk-date").addEventListener("input", (e) => e.target.setCustomValidity(""));
+
+  function dateProblem(v) {
+    if (!v) return "";
+    if (v < earliestDate()) return "Please pick a date at least 24 hours from now.";
+    if (new Date(v + "T12:00:00").getDay() === 0) return "We don't work on Sundays. Please pick another day.";
+    return "";
+  }
+  if ($("bk-date")) $("bk-date").addEventListener("input", (e) => {
+    const m = dateProblem(e.target.value);
+    e.target.setCustomValidity(m);
+    if (m) e.target.reportValidity();
+  });
 
   result.addEventListener("click", (e) => {
     if (e.target.id === "estAgain") { book.hidden = true; show(form); form.scrollIntoView({ behavior: "smooth" }); }
