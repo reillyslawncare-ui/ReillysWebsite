@@ -1,0 +1,94 @@
+/* Reilly's Tree Service — site styles
+   Change the colors here to restyle the whole site. */
+:root {
+  --green-dark: #1f3a2b;
+  --green: #2f5d3f;
+  --green-light: #e8f0ea;
+  --accent: #e07a1f;
+  --accent-dark: #c4650f;
+  --text: #1d2420;
+  --muted: #5a6660;
+  --white: #ffffff;
+  --radius: 10px;
+  --max: 1120px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 17px;
+  background: var(--white);
+}
+img { max-width: 100%; display: block; }
+a { color: var(--green); }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+h2 { font-size: clamp(1.6rem, 3.5vw, 2.3rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0 0 1em; }
+.container { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+
+/* Top bar + header */
+.topbar { background: var(--green-dark); color: var(--white); font-size: .9rem; text-align: center; padding: 6px 12px; }
+.topbar a { color: var(--white); font-weight: 700; text-decoration: none; }
+header.site { background: var(--white); border-bottom: 1px solid #e3e8e5; position: sticky; top: 0; z-index: 10; }
+header.site .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+.logo { font-weight: 800; font-size: 1.3rem; color: var(--green-dark); text-decoration: none; }
+.logo span { color: var(--accent); }
+nav.main { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+nav.main a { text-decoration: none; color: var(--text); font-weight: 600; }
+nav.main a:hover, nav.main a.active { color: var(--green); }
+
+/* Buttons */
+.btn { display: inline-block; background: var(--accent); color: var(--white) !important; padding: 12px 22px; border-radius: var(--radius); font-weight: 700; text-decoration: none; border: 0; cursor: pointer; font-size: 1rem; }
+.btn:hover { background: var(--accent-dark); }
+.btn.outline { background: transparent; border: 2px solid var(--white); }
+.btn.outline:hover { background: rgba(255,255,255,.12); }
+
+/* Hero */
+.hero { background: linear-gradient(135deg, var(--green-dark), var(--green)); color: var(--white); padding: 80px 0; }
+.hero p.lead { font-size: 1.2rem; max-width: 680px; opacity: .95; }
+.hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.hero.small { padding: 56px 0; }
+
+/* Sections */
+section { padding: 64px 0; }
+section.alt { background: var(--green-light); }
+.section-intro { max-width: 720px; color: var(--muted); margin-bottom: 32px; }
+.grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.card { background: var(--white); border: 1px solid #dfe6e1; border-radius: var(--radius); padding: 26px; }
+.card h3 { color: var(--green-dark); }
+.card ul { padding-left: 20px; margin: 0; }
+.icon { width: 44px; height: 44px; border-radius: 50%; background: var(--green-light); color: var(--green); display: grid; place-items: center; font-size: 1.3rem; margin-bottom: 12px; }
+
+/* Testimonial */
+blockquote { margin: 0; font-size: 1.2rem; font-style: italic; max-width: 760px; }
+.quote-by { margin-top: 12px; font-weight: 700; color: var(--green-dark); }
+
+/* CTA band */
+.cta-band { background: var(--green-dark); color: var(--white); text-align: center; }
+.cta-band .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+/* Areas list */
+.areas { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 16px; }
+.areas li { background: var(--white); border: 1px solid #cfdcd3; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+
+/* Form */
+form.estimate { display: grid; gap: 14px; }
+form.estimate label { font-weight: 600; display: block; margin-bottom: 4px; }
+form.estimate input, form.estimate textarea { width: 100%; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; }
+form.estimate textarea { min-height: 140px; }
+.two-col { display: grid; gap: 40px; grid-template-columns: 1.3fr 1fr; }
+@media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Footer */
+footer.site { background: #142619; color: #cfdcd3; padding: 40px 0 24px; font-size: .95rem; }
+footer.site a { color: #ffffff; }
+footer.site .grid { margin-bottom: 24px; }
+footer.site h3 { color: var(--white); font-size: 1.05rem; }
+footer.site ul { list-style: none; padding: 0; margin: 0; }
+footer.site .copy { border-top: 1px solid #2d4535; padding-top: 16px; text-align: center; }
