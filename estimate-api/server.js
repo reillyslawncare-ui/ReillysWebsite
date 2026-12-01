@@ -42,7 +42,7 @@ Look at the photo(s) and estimate the tree that the customer most likely wants r
 
 The customer's notes may mention power lines, access or condition; use them for those facts only. Base the height and trunk size on what you can see in the photos, not on numbers the customer states.
 
-Reply with ONLY a JSON object, no other text:
+Answer by calling the report_tree tool with these fields:
 {
   "is_tree": boolean,                // false if no tree is clearly visible
   "height_ft": number,               // best estimate of total height in feet
@@ -73,17 +73,53 @@ async function analyze(photos, notes) {
       "x-api-key": process.env.ANTHROPIC_API_KEY,
       "anthropic-version": "2023-06-01",
     },
-    body: JSON.stringify({ model: MODEL, max_tokens: 600, messages: [{ role: "user", content }] }),
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1500,
+      tools: [TREE_TOOL],
+      tool_choice: { type: "tool", name: TREE_TOOL.name },
+      messages: [{ role: "user", content }],
+    }),
   });
   if (!res.ok) {
     console.error("anthropic error", res.status, (await res.text()).slice(0, 300));
     throw new Error("ai_error");
   }
   const data = await res.json();
+  // Preferred: the structured tool answer. Fallback: JSON written as plain text.
+  const tool = (data.content || []).find((c) => c.type === "tool_use" && c.name === TREE_TOOL.name);
+  if (tool && tool.input && typeof tool.input === "object") return tool.input;
   const text = (data.content || []).map((c) => c.text || "").join("");
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  return JSON.parse(json);
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) {
+    console.error("ai reply had no JSON", data.stop_reason, JSON.stringify(data.content || []).slice(0, 400));
+    throw new Error("ai_bad_reply");
+  }
+  return JSON.parse(text.slice(start, end + 1));
 }
+
+// Forces the AI to answer in a fixed shape so the reply can always be read.
+const TREE_TOOL = {
+  name: "report_tree",
+  description: "Report the measurements of the tree the customer wants removed.",
+  input_schema: {
+    type: "object",
+    properties: {
+      is_tree: { type: "boolean", description: "false if no tree is clearly visible" },
+      height_ft: { type: "number", description: "best estimate of total height in feet" },
+      height_range_ft: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+      trunk_diameter_in: { type: "number", description: "diameter at chest height, in inches" },
+      species_guess: { type: "string", description: 'e.g. "oak", "maple", "pine", "unknown"' },
+      near_structure: { type: "boolean", description: "could hit a house, garage, shed, deck or fence if it fell" },
+      power_lines: { type: "boolean", description: "limbs touching or near overhead wires" },
+      limited_access: { type: "boolean", description: "in a backyard or fenced area with no room for a truck" },
+      dead_or_hazard: { type: "boolean", description: "dead, mostly bare, cracked, rotten, or leaning noticeably" },
+      confidence: { type: "string", enum: ["high", "medium", "low"] },
+      summary: { type: "string", description: "one friendly sentence describing what you see, for the customer" },
+    },
+    required: ["is_tree", "height_ft", "trunk_diameter_in", "near_structure", "power_lines", "limited_access", "dead_or_hazard", "confidence", "summary"],
+  },
+};
 
 function send(res, status, obj, origin) {
   const headers = { "content-type": "application/json" };
