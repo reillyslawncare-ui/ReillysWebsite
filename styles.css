@@ -142,3 +142,23 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .post-card span { color: var(--green); font-weight: 700; }
 .post-date { margin: 0 0 6px; font-size: .9rem; color: var(--muted); }
 .hero-instant { margin: 14px 0 0; } .hero-instant a { color: inherit; }
+
+/* Emergency & storm tree work (big call-out) */
+.emergency { background: linear-gradient(135deg, #7a1f12, #b8360f); color: var(--white); padding: 72px 0; }
+.emergency-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.emergency-tag { display: inline-block; background: rgba(0,0,0,.25); padding: 6px 14px; border-radius: 999px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .9rem; }
+.emergency h2 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); }
+.emergency-lead { font-size: 1.25rem; max-width: 640px; }
+.btn.emergency-call { background: var(--white); color: #8f2410 !important; font-size: clamp(1.2rem, 3vw, 1.6rem); padding: 18px 30px; margin: 8px 0 24px; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+.btn.emergency-call:hover { background: #fff3ec; }
+.emergency-list { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; font-size: 1.1rem; }
+.emergency-list li::before { content: "\2714"; margin-right: 10px; font-weight: 700; }
+.emergency-note { font-size: .98rem; opacity: .92; margin: 0; }
+.emergency-note a { color: var(--white); font-weight: 700; }
+.emergency-photo { margin: 0; }
+.emergency-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+@media (max-width: 800px) {
+  .emergency { padding: 52px 0; }
+  .emergency-grid { grid-template-columns: 1fr; gap: 28px; }
+  .btn.emergency-call { display: block; text-align: center; }
+}
