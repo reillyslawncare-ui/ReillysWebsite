@@ -1,0 +1,150 @@
+// Instant tree removal estimate — talks to the estimate API on Render.
+{
+  const root = document.getElementById("est");
+  const API = root.dataset.api.replace(/\/$/, "") + "/api/estimate";
+  const $ = (id) => document.getElementById(id);
+  const form = $("estForm"), photosIn = $("estPhotos"), preview = $("estPreview");
+  const err = $("estErr"), wait = $("estWait"), result = $("estResult"), book = $("bookForm"), go = $("estGo");
+  const MAX = 3, EDGE = 1280;
+  let photos = []; // { blob, dataUrl }
+
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, EDGE / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const dataUrl = c.toDataURL("image/jpeg", 0.82);
+        c.toBlob((blob) => resolve({ blob, dataUrl }), "image/jpeg", 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("read")); };
+      img.src = url;
+    });
+  }
+
+  function drawPreview() {
+    preview.innerHTML = photos.map((p, i) =>
+      `<figure style="margin:0;position:relative"><img src="${p.dataUrl}" alt="Tree photo ${i + 1}">
+       <button type="button" class="linkbtn" data-rm="${i}" aria-label="Remove photo ${i + 1}" style="position:absolute;top:2px;right:6px;color:#fff;text-shadow:0 0 4px #000;text-decoration:none;font-size:1.3rem">&times;</button></figure>`).join("");
+  }
+
+  preview.addEventListener("click", (e) => {
+    const i = e.target.dataset.rm;
+    if (i !== undefined) { photos.splice(Number(i), 1); drawPreview(); }
+  });
+
+  photosIn.addEventListener("change", async () => {
+    err.textContent = "";
+    const files = [...photosIn.files].filter((f) => f.type.startsWith("image/"));
+    photosIn.value = "";
+    for (const f of files) {
+      if (photos.length >= MAX) { err.textContent = `Up to ${MAX} photos, please.`; break; }
+      try { photos.push(await shrink(f)); } catch { err.textContent = "One of those photos couldn't be opened. Try a JPG or PNG."; }
+    }
+    drawPreview();
+  });
+
+  function show(el) { [form, wait, result].forEach((x) => (x.hidden = x !== el)); }
+
+  function renderPrice(data) {
+    const t = data.tree, p = data.price;
+    const facts = [
+      t.height_ft && `About ${Math.round(t.height_ft)} ft tall`,
+      t.trunk_diameter_in && `Trunk about ${Math.round(t.trunk_diameter_in)}&Prime; wide`,
+      t.species_guess && t.species_guess !== "unknown" && `Looks like ${esc(t.species_guess)}`,
+    ].filter(Boolean);
+    const rows = [
+      [`Tree removal (${p.size} tree)`, p.base],
+      ...p.adders.map((a) => [a.label, a.amount]),
+    ];
+    const removalAdj = p.removal - rows.reduce((s, r) => s + r[1], 0);
+    if (removalAdj > 0) rows.push(["Minimum job", removalAdj]);
+    if (p.includeStump) rows.push(["Stump grinding", p.stumpPrice]);
+
+    result.innerHTML = `
+      <p class="price-label">Your estimated price</p>
+      <p class="price">${money(p.total)}</p>
+      <p class="price-sub">${p.includeStump ? "Tree removal, cleanup and stump grinding" : "Tree removal and cleanup"}</p>
+      ${t.summary ? `<p>${esc(t.summary)}</p>` : ""}
+      ${facts.length ? `<ul class="tree-facts">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+      <table class="breakdown"><tbody>
+        ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${money(r[1])}</td></tr>`).join("")}
+        <tr class="total"><td>Estimated total</td><td>${money(p.total)}</td></tr>
+      </tbody></table>
+      ${!p.includeStump ? `<p>Add stump grinding for about ${money(p.stumpPrice)}.</p>` : ""}
+      <p class="note">This is an estimate from your photos. We confirm the final price before any work starts, and we'll always tell you first if the job is different from what the photo showed.</p>
+      <div class="est-actions">
+        <a class="btn" href="#bookForm">Lock in this estimate</a>
+        <a class="btn outline" href="tel:+16158012496">Call (615) 801-2496</a>
+      </div>
+      <p style="margin-top:14px"><button type="button" class="linkbtn" id="estAgain">Try different photos</button></p>`;
+    return `${money(p.total)} (${p.size} tree${p.adders.length ? ", " + p.adders.map((a) => a.label.toLowerCase()).join(", ") : ""}${p.includeStump ? ", with stump grinding" : ""})`;
+  }
+
+  function renderNoPrice(reason, tree) {
+    const msg = {
+      no_tree: "We couldn't spot a tree clearly in that photo. Try a photo taken from farther back that shows the whole tree.",
+      too_large: "This looks like a very large tree, so we'd like to see it in person to give you an accurate price.",
+      low_confidence: "We can't judge the size well from this photo. Try one taken from farther back with the house, a fence or a person in the shot, or send it to us and we'll price it ourselves.",
+    }[reason] || "We'd like to take a closer look at this one.";
+    result.innerHTML = `
+      <p class="price-label">Let's take a closer look</p>
+      <p>${msg}</p>
+      ${tree && tree.summary ? `<p>${esc(tree.summary)}</p>` : ""}
+      <div class="est-actions">
+        <a class="btn" href="#bookForm">Send photos for a free quote</a>
+        <a class="btn outline" href="tel:+16158012496">Call (615) 801-2496</a>
+      </div>
+      <p style="margin-top:14px"><button type="button" class="linkbtn" id="estAgain">Try different photos</button></p>`;
+    return "No instant price: " + reason;
+  }
+
+  function fillBooking(summary, data) {
+    $("bkEstimate").value = summary;
+    $("bkDetails").value = data && data.tree ? JSON.stringify(data.tree) : "";
+    $("bkNotes").value = $("estNotes").value;
+    try {
+      const dt = new DataTransfer();
+      photos.forEach((p, i) => dt.items.add(new File([p.blob], `tree-photo-${i + 1}.jpg`, { type: "image/jpeg" })));
+      $("bkPhotos").files = dt.files;
+    } catch { /* older browsers: photos just won't attach */ }
+    book.hidden = false;
+  }
+
+  result.addEventListener("click", (e) => {
+    if (e.target.id === "estAgain") { book.hidden = true; show(form); form.scrollIntoView({ behavior: "smooth" }); }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    if (!photos.length) { err.textContent = "Add at least one photo of the tree."; return; }
+    go.disabled = true; show(wait);
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ photos: photos.map((p) => p.dataUrl), notes: $("estNotes").value, stump: $("estStump").checked }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        const m = { busy: "We're getting a lot of estimate requests right now. Please try again in a little while, or send your photos below.",
+                    bad_photo: "That photo couldn't be read. Try a JPG or PNG." }[data.error];
+        throw new Error(m || "Something went wrong getting your estimate. Please try again, or send your photos below and we'll price it ourselves.");
+      }
+      const summary = data.price.ok ? renderPrice(data) : renderNoPrice(data.price.reason, data.tree);
+      show(result); fillBooking(summary, data);
+      result.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (ex) {
+      show(form); err.textContent = ex.message;
+      fillBooking("No instant price (error)", null);
+    } finally { go.disabled = false; }
+  });
+}

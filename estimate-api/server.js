@@ -1,0 +1,157 @@
+// Reilly's Tree Service — instant AI tree estimate API.
+// Runs on Render as a web service. No npm packages needed (Node 18+).
+//
+// Environment variables (set in the Render dashboard, never in code):
+//   ANTHROPIC_API_KEY   required — your Anthropic API key
+//   ALLOWED_ORIGINS     comma-separated sites allowed to call this API
+//                       (default: the live site and the onrender.com test address)
+//   ANTHROPIC_MODEL     optional — defaults to claude-sonnet-5-5
+//   DAILY_LIMIT         optional — max estimates per day across all visitors (default 300)
+
+const http = require("http");
+const { priceEstimate, PRICES } = require("./pricing");
+
+const PORT = process.env.PORT || 10000;
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 300);
+const PER_IP_PER_HOUR = 8;
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 2_500_000; // base64 length per photo (~1.8 MB image)
+const ORIGINS = (process.env.ALLOWED_ORIGINS ||
+  "https://www.reillys-tree-services.com,https://reillys-tree-services.com,https://reillys-tree-service.onrender.com")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+
+const ipHits = new Map();
+let day = new Date().toDateString();
+let dayCount = 0;
+
+function limited(ip) {
+  const today = new Date().toDateString();
+  if (today !== day) { day = today; dayCount = 0; ipHits.clear(); }
+  if (dayCount >= DAILY_LIMIT) return true;
+  const now = Date.now();
+  const hits = (ipHits.get(ip) || []).filter((t) => now - t < 3600_000);
+  if (hits.length >= PER_IP_PER_HOUR) return true;
+  hits.push(now); ipHits.set(ip, hits); dayCount++;
+  return false;
+}
+
+const PROMPT = `You are helping a tree service in Nashville, Tennessee give a rough price for removing one tree from a customer's photos.
+
+Look at the photo(s) and estimate the tree that the customer most likely wants removed (the most prominent tree). Use anything in the frame for scale: a one-story house wall is about 10-12 ft to the gutter, a two-story house about 20-25 ft, a door about 7 ft, a person about 5.5-6 ft, a car about 5 ft tall, a privacy fence about 6 ft.
+
+The customer's notes may mention power lines, access or condition; use them for those facts only. Base the height and trunk size on what you can see in the photos, not on numbers the customer states.
+
+Reply with ONLY a JSON object, no other text:
+{
+  "is_tree": boolean,                // false if no tree is clearly visible
+  "height_ft": number,               // best estimate of total height in feet
+  "height_range_ft": [number, number],
+  "trunk_diameter_in": number,       // diameter at chest height, in inches
+  "species_guess": string,           // e.g. "oak", "maple", "pine", "unknown"
+  "near_structure": boolean,         // could hit a house, garage, shed, deck or fence if it fell
+  "power_lines": boolean,            // limbs touching or near overhead wires
+  "limited_access": boolean,         // appears to be in a backyard or fenced area with no room for a truck
+  "dead_or_hazard": boolean,         // dead, mostly bare, cracked, rotten, or leaning noticeably
+  "confidence": "high" | "medium" | "low",  // low if the photo is too close, dark, blurry or has nothing for scale
+  "summary": string                  // one friendly sentence describing what you see, for the customer
+}`;
+
+async function analyze(photos, notes) {
+  const content = [];
+  for (const p of photos) {
+    const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/.exec(p);
+    if (!m) throw new Error("bad_photo");
+    content.push({ type: "image", source: { type: "base64", media_type: m[1], data: m[3] } });
+  }
+  content.push({ type: "text", text: PROMPT + (notes ? `\n\nCustomer notes: """${notes.slice(0, 500)}"""` : "") });
+
+  const res = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": process.env.ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 600, messages: [{ role: "user", content }] }),
+  });
+  if (!res.ok) {
+    console.error("anthropic error", res.status, (await res.text()).slice(0, 300));
+    throw new Error("ai_error");
+  }
+  const data = await res.json();
+  const text = (data.content || []).map((c) => c.text || "").join("");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  return JSON.parse(json);
+}
+
+function send(res, status, obj, origin) {
+  const headers = { "content-type": "application/json" };
+  if (origin && ORIGINS.includes(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    headers["vary"] = "Origin";
+  }
+  res.writeHead(status, headers);
+  res.end(JSON.stringify(obj));
+}
+
+const server = http.createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, ORIGINS.includes(origin) ? {
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "access-control-max-age": "86400",
+      "vary": "Origin",
+    } : {});
+    return res.end();
+  }
+  if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
+    return send(res, 200, { ok: true, prices: PRICES }, origin);
+  }
+  if (req.method !== "POST" || req.url !== "/api/estimate") return send(res, 404, { error: "not_found" }, origin);
+  if (!ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
+
+  let body = "";
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_PHOTOS * MAX_PHOTO_BYTES + 20_000) return send(res, 413, { error: "too_big" }, origin);
+    body += chunk;
+  }
+
+  let input;
+  try { input = JSON.parse(body); } catch { return send(res, 400, { error: "bad_request" }, origin); }
+  const photos = Array.isArray(input.photos) ? input.photos.slice(0, MAX_PHOTOS) : [];
+  if (!photos.length || photos.some((p) => typeof p !== "string" || p.length > MAX_PHOTO_BYTES)) {
+    return send(res, 400, { error: "bad_photo" }, origin);
+  }
+
+  const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  if (limited(ip)) return send(res, 429, { error: "busy" }, origin);
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: "not_configured" }, origin);
+
+  try {
+    const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "");
+    const price = priceEstimate(ai, { stump: !!input.stump });
+    console.log("estimate", JSON.stringify({ h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));
+    return send(res, 200, {
+      ok: true,
+      tree: {
+        height_ft: ai.height_ft,
+        height_range_ft: ai.height_range_ft,
+        trunk_diameter_in: ai.trunk_diameter_in,
+        species_guess: ai.species_guess,
+        summary: ai.summary,
+        confidence: ai.confidence,
+      },
+      price,
+    }, origin);
+  } catch (e) {
+    console.error("estimate failed", e.message);
+    return send(res, 502, { error: e.message === "bad_photo" ? "bad_photo" : "ai_error" }, origin);
+  }
+});
+
+server.listen(PORT, () => console.log(`estimate api on ${PORT}, model ${MODEL}`));

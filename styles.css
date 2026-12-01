@@ -141,3 +141,4 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .post-card:hover { border-color: var(--green); }
 .post-card span { color: var(--green); font-weight: 700; }
 .post-date { margin: 0 0 6px; font-size: .9rem; color: var(--muted); }
+.hero-instant { margin: 14px 0 0; } .hero-instant a { color: inherit; }

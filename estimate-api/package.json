@@ -1,0 +1,9 @@
+{
+  "name": "reillys-estimate-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instant AI tree removal estimate API for Reilly's Tree Service",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" }
+}

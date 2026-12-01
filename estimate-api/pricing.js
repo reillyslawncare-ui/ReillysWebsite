@@ -1,0 +1,94 @@
+// Reilly's Tree Service — instant estimate pricing.
+// Edit the numbers in PRICES to change what the website quotes. Amounts are in US dollars.
+// Base prices are typical (average) Nashville-area market prices, averaging published
+// Nashville cost data: small trees about $380–$450, medium about $745–$1,000,
+// large about $2,130–$2,200, stump grinding about $225–$250.
+
+const PRICES = {
+  removal: {
+    small: 425,   // under 30 ft
+    medium: 875,  // 30–60 ft
+    large: 2150,  // 60–80 ft
+  },
+  // Trees taller than this (in feet) get "we need to see this one" instead of a price.
+  maxQuoteHeightFt: 80,
+
+  // Extra charge as a share of the base price (0.25 = +25%).
+  adders: {
+    nearStructure: 0.25,   // within reach of the house, garage, shed, fence or deck
+    powerLines: 0.30,      // limbs touching or near the service line to the house
+    limitedAccess: 0.20,   // backyard / no truck or equipment access
+    deadOrHazard: 0.10,    // dead, rotten, cracked or leaning
+    largeTrunk: 0.15,      // trunk wider than 30 inches
+  },
+
+  stump: {
+    standard: 235,   // trunk up to 24 inches
+    large: 350,      // trunk over 24 inches
+  },
+
+  minimumJob: 300,
+};
+
+const ADDER_LABELS = {
+  nearStructure: "Close to a house or structure",
+  powerLines: "Near power lines",
+  limitedAccess: "Limited equipment access",
+  deadOrHazard: "Dead, damaged or leaning",
+  largeTrunk: "Very large trunk",
+};
+
+function roundTo(n, step = 25) {
+  return Math.round(n / step) * step;
+}
+
+/**
+ * ai: { is_tree, height_ft, trunk_diameter_in, near_structure, power_lines,
+ *       limited_access, dead_or_hazard, confidence }
+ * opts: { stump: boolean }
+ */
+function priceEstimate(ai, opts = {}) {
+  if (!ai || !ai.is_tree) {
+    return { ok: false, reason: "no_tree" };
+  }
+  const h = Number(ai.height_ft) || 0;
+  const d = Number(ai.trunk_diameter_in) || 0;
+  if (h > PRICES.maxQuoteHeightFt) return { ok: false, reason: "too_large" };
+  if (ai.confidence === "low") return { ok: false, reason: "low_confidence" };
+
+  const size = h < 30 ? "small" : h < 60 ? "medium" : "large";
+  const base = PRICES.removal[size];
+
+  const applied = [];
+  const flags = {
+    nearStructure: !!ai.near_structure,
+    powerLines: !!ai.power_lines,
+    limitedAccess: !!ai.limited_access,
+    deadOrHazard: !!ai.dead_or_hazard,
+    largeTrunk: d > 30,
+  };
+  let factor = 1;
+  for (const [key, on] of Object.entries(flags)) {
+    if (on) {
+      factor += PRICES.adders[key];
+      applied.push({ key, label: ADDER_LABELS[key], amount: roundTo(base * PRICES.adders[key]) });
+    }
+  }
+
+  const removal = Math.max(PRICES.minimumJob, roundTo(base * factor));
+  const stumpPrice = d > 24 ? PRICES.stump.large : PRICES.stump.standard;
+  const total = removal + (opts.stump ? stumpPrice : 0);
+
+  return {
+    ok: true,
+    size,
+    base,
+    adders: applied,
+    removal,
+    stumpPrice,
+    includeStump: !!opts.stump,
+    total,
+  };
+}
+
+module.exports = { PRICES, priceEstimate };

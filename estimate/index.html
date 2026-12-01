@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instant Tree Removal Estimate | Upload a Photo | Reilly's Tree Service</title>
+<meta name="description" content="Upload a photo of your tree and get an instant tree removal price estimate for Nashville and Middle Tennessee from Reilly's Tree Service.">
+<link rel="canonical" href="https://www.reillys-tree-services.com/estimate/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/estimate/estimate.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reilly's Tree Service">
+<meta property="og:title" content="Instant Tree Removal Estimate | Upload a Photo | Reilly's Tree Service">
+<meta property="og:description" content="Upload a photo of your tree and get an instant tree removal price estimate for Nashville and Middle Tennessee from Reilly's Tree Service.">
+<meta property="og:url" content="https://www.reillys-tree-services.com/estimate/">
+<meta property="og:image" content="https://www.reillys-tree-services.com/images/reillys-bucket-truck.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://www.reillys-tree-services.com/#business", "name": "Reilly's Tree Service", "url": "https://www.reillys-tree-services.com/", "telephone": "+1-615-801-2496", "email": "reillys.tree.services@gmail.com", "image": "https://www.reillys-tree-services.com/images/reillys-bucket-truck.jpg", "description": "Licensed, insured and bonded tree removal, tree trimming, stump grinding, emergency storm tree service, land clearing, lawn care and landscaping across Nashville and Middle Tennessee.", "areaServed": [{"@type": "City", "name": "Nashville, TN"}, {"@type": "City", "name": "Brentwood, TN"}, {"@type": "City", "name": "Franklin, TN"}, {"@type": "City", "name": "Gallatin, TN"}, {"@type": "City", "name": "Springfield, TN"}, {"@type": "City", "name": "Goodlettsville, TN"}, {"@type": "City", "name": "White House, TN"}, {"@type": "City", "name": "Hendersonville, TN"}, {"@type": "City", "name": "Hermitage, TN"}, {"@type": "City", "name": "Donelson, TN"}, {"@type": "City", "name": "Antioch, TN"}, {"@type": "City", "name": "Mount Juliet, TN"}, {"@type": "City", "name": "Lebanon, TN"}, {"@type": "City", "name": "Greenbrier, TN"}, {"@type": "City", "name": "Murfreesboro, TN"}, {"@type": "City", "name": "Smyrna, TN"}, {"@type": "City", "name": "La Vergne, TN"}, {"@type": "City", "name": "Clarksville, TN"}], "knowsAbout": ["Tree removal", "Tree trimming", "Stump grinding", "Emergency tree service", "Land clearing", "Lawn care", "Landscaping"], "sameAs": ["https://www.facebook.com/REILLYS.TREE.SERVICES", "https://www.instagram.com/reillystreeservice"]}
+</script>
+</head>
+<body>
+<div class="topbar">Free estimates &middot; Emergency &amp; storm tree work &middot; Call <a href="tel:+16158012496">(615) 801-2496</a></div>
+<header class="site">
+  <div class="container">
+    <a class="logo" href="/">Reilly's <span>Tree Service</span></a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/services/">Services</a>
+      <a href="/#job-photos">Job Photos</a>
+      <a href="/estimate/" class="active">Instant Estimate</a>
+      <a href="/blog/">Blog</a>
+      <a href="/contact/">Contact</a>
+      <a class="btn" href="/contact/">Free Estimate</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="hero small">
+  <div class="container">
+    <p class="post-meta"><a href="/">Home</a> &rsaquo; Instant Estimate</p>
+    <h1>Instant Tree Removal Estimate</h1>
+    <p class="lead">Upload a photo of your tree and get an estimated removal price in about 20 seconds. No sign-up needed.</p>
+  </div>
+</section>
+
+<section>
+  <div class="container est" id="est" data-api="https://reillys-estimate-api.onrender.com">
+    <form id="estForm" class="est-card" novalidate>
+      <h2>1. Add photos of the tree</h2>
+      <ul class="tips">
+        <li>Stand back far enough to get the <strong>whole tree</strong>, from the ground to the top.</li>
+        <li>Get the <strong>house, a fence, a car or a person</strong> in the picture so we can judge the size.</li>
+        <li>Add a second photo of anything nearby: the roof, power lines or the gate to the backyard.</li>
+      </ul>
+      <label class="drop" for="estPhotos">
+        <input id="estPhotos" type="file" accept="image/*" multiple>
+        <span class="drop-txt"><strong>Tap to add photos</strong><br>Up to 3 photos</span>
+      </label>
+      <div id="estPreview" class="pq-preview" aria-live="polite"></div>
+
+      <h2>2. Anything we should know? <span class="opt">(optional)</span></h2>
+      <textarea id="estNotes" maxlength="500" placeholder="e.g. Leaning toward the house, in the fenced backyard, power line runs through it"></textarea>
+      <label class="check"><input type="checkbox" id="estStump" checked> Also grind the stump</label>
+
+      <button class="btn big" type="submit" id="estGo">Get My Instant Estimate</button>
+      <p class="est-err" id="estErr" role="alert"></p>
+    </form>
+
+    <div id="estWait" class="est-card est-wait" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p><strong>Looking at your tree&hellip;</strong><br>This usually takes 10 to 20 seconds.</p>
+    </div>
+
+    <div id="estResult" class="est-card" hidden aria-live="polite"></div>
+
+    <form id="bookForm" class="est-card estimate" hidden action="https://formsubmit.co/reillys.tree.services@gmail.com" method="POST" enctype="multipart/form-data">
+      <h2>Lock in this estimate</h2>
+      <p>Send it to us with your photos and we'll call to confirm the price and set a date. No obligation.</p>
+      <input type="hidden" name="_subject" value="Instant estimate request - website">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="_next" value="https://www.reillys-tree-services.com/thanks/">
+      <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+      <input type="hidden" name="estimate" id="bkEstimate">
+      <input type="hidden" name="ai_details" id="bkDetails">
+      <input type="hidden" name="customer_notes" id="bkNotes">
+      <input type="file" name="photos" id="bkPhotos" multiple hidden>
+      <div><label for="bk-name">Name</label><input id="bk-name" name="name" required autocomplete="name"></div>
+      <div><label for="bk-phone">Phone Number</label><input id="bk-phone" type="tel" name="phone" required autocomplete="tel"></div>
+      <div><label for="bk-email">Email (optional)</label><input id="bk-email" type="email" name="email" autocomplete="email"></div>
+      <div><label for="bk-address">Property Address</label><input id="bk-address" name="address" required autocomplete="street-address"></div>
+      <div><button class="btn" type="submit">Send My Estimate to Reilly's</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="container post">
+    <h2>How the instant estimate works</h2>
+    <p>Our estimate tool uses AI to look at your photo and judge the tree's height, trunk size and what's around it, like the house, fences, power lines and backyard access. It then prices the job using typical Nashville-area tree removal rates.</p>
+    <p>The price is an <strong>estimate</strong>. Photos can make a tree look bigger or smaller than it is, so we confirm the final price before any work starts. If the tree turns out bigger or harder than the photo showed, we'll tell you before we begin. There's never a charge for the estimate.</p>
+    <p>Need trimming, land clearing or something else? <a href="/#tree-photos">Send us photos</a> or call <a href="tel:+16158012496">(615) 801-2496</a>.</p>
+  </div>
+</section>
+</main>
+<script src="/estimate/estimate.js" defer></script>
+<footer class="site">
+  <div class="container">
+    <div class="grid">
+      <div>
+        <h3>Reilly's Tree Service</h3>
+        <p>Licensed, insured &amp; bonded tree service, lawn care and landscaping across Middle Tennessee.</p>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <ul>
+          <li><a href="tel:+16158012496">(615) 801-2496</a></li>
+          <li><a href="mailto:reillys.tree.services@gmail.com">reillys.tree.services@gmail.com</a></li>
+          <li><a href="https://www.facebook.com/REILLYS.TREE.SERVICES" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://www.instagram.com/reillystreeservice" target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Services</h3>
+        <ul>
+          <li><a href="/tree-removal/">Tree Removal</a></li><li><a href="/tree-trimming/">Tree Trimming</a></li><li><a href="/stump-grinding/">Stump Grinding</a></li><li><a href="/emergency-tree-service/">Emergency Tree Service</a></li><li><a href="/land-clearing/">Land Clearing</a></li>
+          <li><a href="/services/#lawn">Lawn Care &amp; Landscaping</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Pages</h3>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/#job-photos">Job Photos</a></li>
+          <li><a href="/estimate/">Instant Estimate</a></li>
+          <li><a href="/blog/">Blog</a></li>
+          <li><a href="/contact/">Contact / Free Estimate</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy">&copy; 2026 Reilly's Tree Service. All rights reserved.</div>
+  </div>
+</footer>
+</body>
+</html>
