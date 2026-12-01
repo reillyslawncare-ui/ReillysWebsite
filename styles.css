@@ -37,7 +37,9 @@ p { margin: 0 0 1em; }
 .topbar a { color: var(--white); font-weight: 700; text-decoration: none; }
 header.site { background: var(--white); border-bottom: 1px solid #e3e8e5; position: sticky; top: 0; z-index: 10; }
 header.site .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
-.logo { font-weight: 800; font-size: 1.3rem; color: var(--green-dark); text-decoration: none; }
+.logo { font-weight: 800; font-size: 1.3rem; color: var(--green-dark); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+.logo img { height: 46px; width: auto; }
+.footer-logo { width: 200px; height: auto; margin-bottom: 12px; }
 .logo span { color: var(--accent); }
 nav.main { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 nav.main a { text-decoration: none; color: var(--text); font-weight: 600; }
