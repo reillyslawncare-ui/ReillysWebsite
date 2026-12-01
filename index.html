@@ -36,22 +36,38 @@
   </div>
 </header>
 <main>
+<section id="wx" class="wx" hidden aria-label="5-day forecast">
+  <div class="container wx-grid">
+    <div class="wx-copy">
+      <h2>5-Day Forecast</h2>
+      <p>We typically don't work on rainy days. Our heavy equipment can tear up a wet yard, so if rain is forecast on your date we'll call to reschedule.</p>
+    </div>
+    <ul class="wx-days"></ul>
+  </div>
+</section>
 <section class="hero hero-est" id="instant-estimate">
-  <div class="container hero-est-grid">
+  <div class="container hero-grid">
     <div class="hero-est-copy">
       <p class="hero-badge">New &middot; Instant pricing</p>
       <h1>Get Your Tree Removal Price in 20 Seconds</h1>
       <p class="lead">Snap a photo of your tree and get an instant removal estimate. No sign-up, no waiting on a call back. Like the price? Approve it and pick your date.</p>
+      <a class="btn upload-btn" id="uploadBtn" href="/estimate/"><span class="upload-ic" aria-hidden="true">&#128247;</span> UPLOAD PICTURE<small>for instant pricing</small></a>
       <ol class="hero-steps">
         <li><strong>Upload</strong> a photo of the tree</li>
         <li><strong>See</strong> your estimated price</li>
         <li><strong>Approve</strong> it and pick a date</li>
       </ol>
-      <p class="hero-trust">Licensed, insured &amp; bonded &middot; Serving Nashville &amp; Middle Tennessee</p>
-      <div class="actions">
-        <a class="btn outline" href="tel:+16158012496">Rather talk? Call (615) 801-2496</a>
-      </div>
+      <p class="hero-trust">Licensed, insured &amp; bonded &middot; Rather talk? Call <a href="tel:+16158012496">(615) 801-2496</a></p>
     </div>
+    <figure class="hero-video">
+      <iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FREILLYS.TREE.SERVICES%2Fvideos%2F1041064188912914%2F&amp;show_text=false&amp;width=360" title="Hard work and the right equipment: Reilly's Tree Service at work" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+      <figcaption>Hard work and the right equipment</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="estimate-tool" class="est-section" hidden>
+  <div class="container">
   <div class="est" id="est" data-api="https://reillys-estimate-api.onrender.com">
     <form id="estForm" class="est-card" novalidate>
       <h2>Add photos of the tree</h2>
@@ -207,7 +223,6 @@
     <h2>Job Videos</h2>
     <p class="section-intro">Watch our crew at work. More on our <a href="https://www.facebook.com/REILLYS.TREE.SERVICES/videos" target="_blank" rel="noopener">Facebook page</a>.</p>
     <div class="videos">
-      <figure><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FREILLYS.TREE.SERVICES%2Fvideos%2F1041064188912914%2F&amp;show_text=false&amp;width=360" title="Hard work and the right equipment" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe><figcaption>Hard work and the right equipment</figcaption></figure>
       <figure><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FREILLYS.TREE.SERVICES%2Fvideos%2F1012106315176410%2F&amp;show_text=false&amp;width=360" title="Now you see it, now you don't" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe><figcaption>Now you see it, now you don't</figcaption></figure>
       <figure><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FREILLYS.TREE.SERVICES%2Fvideos%2F28570440742575582%2F&amp;show_text=false&amp;width=360" title="From overgrown hedges to 100-foot trees" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe><figcaption>From overgrown hedges to 100-foot trees</figcaption></figure>
       <figure><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FREILLYS.TREE.SERVICES%2Fvideos%2F2193861194846406%2F&amp;show_text=false&amp;width=360" title="Getting an overgrown hillside back under control" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe><figcaption>Getting an overgrown hillside back under control</figcaption></figure>
@@ -320,5 +335,7 @@
 })();
 </script>
 <script src="/estimate/estimate.js" defer></script>
+<script src="/weather.js" defer></script>
+<script src="/upload-btn.js" defer></script>
 </body>
 </html>

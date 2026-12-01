@@ -176,5 +176,39 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 @media (max-width: 900px) {
   .hero-est { padding: 40px 0 52px; }
   .hero-est-grid { grid-template-columns: 1fr; gap: 24px; }
-  .hero-est .hero-steps, .hero-est .hero-trust, .hero-est .actions { display: none; }
+
+}
+
+/* 5-day forecast strip */
+.wx { padding: 14px 0; background: #f4f7f5; border-bottom: 1px solid #e3e8e5; }
+.wx[hidden] { display: none; }
+.wx-grid { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.2fr); gap: 20px; align-items: center; }
+.wx-copy h2 { font-size: 1.05rem; margin: 0 0 2px; color: var(--green-dark); }
+.wx-copy p { margin: 0; font-size: .9rem; color: var(--muted); line-height: 1.4; }
+.wx-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.wx-day { background: var(--white); border: 1px solid #dfe6e1; border-radius: 8px; padding: 6px 4px; text-align: center; display: grid; gap: 1px; font-size: .85rem; }
+.wx-name { font-weight: 700; color: var(--green-dark); }
+.wx-icon { font-size: 1.35rem; line-height: 1.2; }
+.wx-temp { font-weight: 600; }
+.wx-pop { color: var(--muted); font-size: .8rem; }
+.wx-tag { margin-top: 2px; font-size: .72rem; font-weight: 700; color: #1d4f91; background: #e4eefb; border-radius: 999px; padding: 1px 6px; justify-self: center; }
+.wx-tag.wx-off { color: var(--muted); background: #eceeed; }
+.wx-rain { border-color: #9dbbe6; background: #f3f8ff; }
+@media (max-width: 800px) {
+  .wx-grid { grid-template-columns: 1fr; gap: 10px; }
+  .wx-days { gap: 5px; }
+  .wx-day { font-size: .78rem; padding: 5px 2px; }
+  .wx-pop { font-size: .7rem; }
+}
+
+/* Big upload button in the home hero */
+.btn.upload-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: clamp(1.35rem, 3.2vw, 1.75rem); font-weight: 800; letter-spacing: .03em; padding: 20px 38px; margin: 10px 0 6px; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+.btn.upload-btn small { font-size: .95rem; font-weight: 600; letter-spacing: 0; opacity: .95; }
+.upload-ic { font-size: 1.6rem; line-height: 1; }
+.hero-trust a { color: var(--white); font-weight: 700; }
+.est-section { background: var(--green-light); padding: 48px 0; }
+.est-section[hidden] { display: none; }
+.est-section .est { margin: 0 auto; color: var(--text); }
+@media (max-width: 800px) {
+  .btn.upload-btn { display: flex; width: 100%; }
 }
