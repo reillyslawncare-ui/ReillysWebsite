@@ -1,0 +1,30 @@
+# Reilly's Tree Service website
+
+Plain HTML and CSS. There's nothing to install or build. The site is hosted on Render and **auto-deploys**: every change saved (committed) to the `main` branch goes live in about a minute.
+
+## Where things are
+
+| File | What it is |
+|---|---|
+| `index.html` | Home page |
+| `services/index.html` | Services page |
+| `contact/index.html` | Contact page and estimate form |
+| `thanks/index.html` | Page shown after someone sends the form |
+| `styles.css` | Colors, fonts and layout for every page (colors are at the top) |
+
+The header and footer are copied into each page. If you change the phone number or a menu link, change it in all four `index.html` files.
+
+## Editing on GitHub
+
+1. Open the file and click the pencil icon (Edit).
+2. Make your change.
+3. Click **Commit changes**. Render will publish it automatically.
+
+## Adding photos
+
+1. Open the `images` folder (or create it with **Add file → Upload files**) and upload your photos.
+2. Add a photo to a page with `<img src="/images/your-photo.jpg" alt="Short description of the photo">`.
+
+## Estimate form
+
+The contact form sends submissions to reillys.tree.services@gmail.com through FormSubmit (formsubmit.co), which is free. The **first** submission sends a confirmation email to that inbox. Click the link in that email once, and every request after that will arrive normally.
