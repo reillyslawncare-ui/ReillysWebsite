@@ -75,9 +75,9 @@ async function analyze(photos, notes) {
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 1500,
+      max_tokens: 4000,
       tools: [TREE_TOOL],
-      tool_choice: { type: "tool", name: TREE_TOOL.name },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content }],
     }),
   });
