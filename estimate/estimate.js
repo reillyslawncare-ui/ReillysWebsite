@@ -116,6 +116,8 @@
       $("bkPhotos").files = dt.files;
     } catch { /* older browsers: photos just won't attach */ }
     book.hidden = false;
+    const d = $("bk-date");
+    if (d) { const t = new Date(); t.setDate(t.getDate() + 1); d.min = t.toISOString().slice(0, 10); }
   }
 
   result.addEventListener("click", (e) => {

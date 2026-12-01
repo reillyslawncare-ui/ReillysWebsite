@@ -75,9 +75,9 @@
     <div id="estResult" class="est-card" hidden aria-live="polite"></div>
 
     <form id="bookForm" class="est-card estimate" hidden action="https://formsubmit.co/reillys.tree.services@gmail.com" method="POST" enctype="multipart/form-data">
-      <h2>Lock in this estimate</h2>
-      <p>Send it to us with your photos and we'll call to confirm the price and set a date. No obligation.</p>
-      <input type="hidden" name="_subject" value="Instant estimate request - website">
+      <h2>Approve your estimate &amp; pick a date</h2>
+      <p>Like the price? Approve it and choose a day that works for you. We'll call to confirm the final price and lock in your date.</p>
+      <input type="hidden" name="_subject" value="APPROVED estimate - schedule request - website">
       <input type="hidden" name="_template" value="table">
       <input type="hidden" name="_next" value="https://www.reillys-tree-services.com/thanks/">
       <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
@@ -89,7 +89,12 @@
       <div><label for="bk-phone">Phone Number</label><input id="bk-phone" type="tel" name="phone" required autocomplete="tel"></div>
       <div><label for="bk-email">Email (optional)</label><input id="bk-email" type="email" name="email" autocomplete="email"></div>
       <div><label for="bk-address">Property Address</label><input id="bk-address" name="address" required autocomplete="street-address"></div>
-      <div><button class="btn" type="submit">Send My Estimate to Reilly's</button></div>
+      <div class="two-up">
+        <div><label for="bk-date">Preferred Date</label><input id="bk-date" type="date" name="preferred_date" required></div>
+        <div><label for="bk-time">Preferred Time</label><select id="bk-time" name="preferred_time"><option>Anytime</option><option>Morning</option><option>Afternoon</option></select></div>
+      </div>
+      <div><button class="btn" type="submit">Approve &amp; Schedule My Job</button></div>
+      <p class="bk-note">We'll call to confirm before your date is set.</p>
     </form>
   </div>
 </section>
