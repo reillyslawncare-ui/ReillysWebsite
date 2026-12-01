@@ -1,14 +1,14 @@
 /* Instant estimate page */
 .est { max-width: 720px; display: grid; gap: 22px; }
-.est-card { background: var(--white); border: 1px solid #d9e2dc; border-radius: var(--radius); padding: 26px; box-shadow: 0 8px 24px -16px rgba(31,58,43,.4); }
+.est-card { background: var(--white); border: 1px solid #e3d8c4; border-radius: var(--radius); padding: 26px; box-shadow: 0 8px 24px -16px rgba(60,45,25,.35); }
 .est-card h2 { font-size: 1.25rem; margin: 18px 0 10px; }
 .est-card h2:first-child { margin-top: 0; }
 .est .opt { font-weight: 400; color: var(--muted); font-size: .95rem; }
-.drop { display: block; border: 2px dashed #9fb7a7; border-radius: var(--radius); background: var(--green-light); padding: 26px 16px; text-align: center; cursor: pointer; margin-bottom: 12px; }
+.drop { display: block; border: 2px dashed #bba98a; border-radius: var(--radius); background: var(--green-light); padding: 26px 16px; text-align: center; cursor: pointer; margin-bottom: 12px; }
 .drop:hover, .drop:focus-within { border-color: var(--green); }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop-txt { color: var(--green-dark); }
-#estNotes { width: 100%; min-height: 90px; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; }
+#estNotes { width: 100%; min-height: 90px; padding: 12px; border: 1px solid #d6cab4; border-radius: 8px; font: inherit; }
 .check { display: flex; gap: 10px; align-items: center; margin: 14px 0 18px; font-weight: 600; }
 .check input { width: 20px; height: 20px; }
 .btn.big { width: 100%; font-size: 1.1rem; padding: 16px; }
@@ -22,12 +22,12 @@
 .price { font-size: clamp(2.4rem, 8vw, 3.4rem); font-weight: 800; color: var(--green-dark); line-height: 1.1; margin: 4px 0 6px; }
 .price-sub { color: var(--muted); margin: 0 0 18px; }
 .breakdown { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
-.breakdown td { padding: 8px 0; border-bottom: 1px solid #e4ebe6; }
+.breakdown td { padding: 8px 0; border-bottom: 1px solid #ece3d2; }
 .breakdown td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .breakdown tr.total td { font-weight: 800; border-bottom: 0; }
 .tree-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .tree-facts li { background: var(--green-light); border-radius: 999px; padding: 6px 12px; font-size: .95rem; }
-.note { background: #fff7ee; border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; font-size: .95rem; }
+.note { background: #fbf4e6; border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; font-size: .95rem; }
 .est-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .linkbtn { background: none; border: 0; color: var(--green); text-decoration: underline; font: inherit; cursor: pointer; padding: 0; }
 .est-card .btn.outline { color: var(--green-dark) !important; border-color: var(--green-dark); background: transparent; }
@@ -35,7 +35,7 @@
 
 /* Approve & schedule */
 #bookForm .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-#bookForm select { width: 100%; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; background: #fff; }
+#bookForm select { width: 100%; padding: 12px; border: 1px solid #d6cab4; border-radius: 8px; font: inherit; background: #fff; }
 #bookForm .bk-note { margin: 0; font-size: .9rem; color: var(--muted); }
 @media (max-width: 500px) { #bookForm .two-up { grid-template-columns: 1fr; } }
 
@@ -45,6 +45,6 @@
 .est-sub { margin: -4px 0 12px; color: var(--muted); font-size: .95rem; }
 .est-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-bottom: 6px; }
 .est-contact label { font-weight: 600; display: block; margin-bottom: 4px; }
-.est-contact input { width: 100%; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; }
+.est-contact input { width: 100%; padding: 12px; border: 1px solid #d6cab4; border-radius: 8px; font: inherit; }
 @media (max-width: 560px) { .est-contact { grid-template-columns: 1fr; } }
 .bk-who { margin: 0; padding: 10px 12px; background: var(--green-light); border-radius: 8px; font-weight: 600; }

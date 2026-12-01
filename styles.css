@@ -1,13 +1,14 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700;800&display=swap");
 /* Reilly's Tree Service — site styles
    Change the colors here to restyle the whole site. */
 :root {
-  --green-dark: #1f3a2b;
-  --green: #2f5d3f;
-  --green-light: #e8f0ea;
-  --accent: #e07a1f;
-  --accent-dark: #c4650f;
-  --text: #1d2420;
-  --muted: #5a6660;
+  --green-dark: #2f3a24;
+  --green: #556b2f;
+  --green-light: #f3ecdc;
+  --accent: #b8641e;
+  --accent-dark: #96501a;
+  --text: #2b2620;
+  --muted: #6d6456;
   --white: #ffffff;
   --radius: 10px;
   --max: 1120px;
@@ -35,7 +36,7 @@ p { margin: 0 0 1em; }
 /* Top bar + header */
 .topbar { background: var(--green-dark); color: var(--white); font-size: .9rem; text-align: center; padding: 6px 12px; }
 .topbar a { color: var(--white); font-weight: 700; text-decoration: none; }
-header.site { background: var(--white); border-bottom: 1px solid #e3e8e5; position: sticky; top: 0; z-index: 10; }
+header.site { background: var(--white); border-bottom: 1px solid #e8dfcf; position: sticky; top: 0; z-index: 10; }
 header.site .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
 .logo { font-weight: 800; font-size: 1.3rem; color: var(--green-dark); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
 .logo img { height: 46px; width: auto; }
@@ -62,7 +63,7 @@ section { padding: 64px 0; }
 section.alt { background: var(--green-light); }
 .section-intro { max-width: 720px; color: var(--muted); margin-bottom: 32px; }
 .grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-.card { background: var(--white); border: 1px solid #dfe6e1; border-radius: var(--radius); padding: 26px; }
+.card { background: var(--white); border: 1px solid #e6dccb; border-radius: var(--radius); padding: 26px; }
 .card h3 { color: var(--green-dark); }
 .card ul { padding-left: 20px; margin: 0; }
 .icon { width: 44px; height: 44px; border-radius: 50%; background: var(--green-light); color: var(--green); display: grid; place-items: center; font-size: 1.3rem; margin-bottom: 12px; }
@@ -77,27 +78,27 @@ blockquote { margin: 0; font-size: 1.2rem; font-style: italic; max-width: 760px;
 
 /* Areas list */
 .areas { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 16px; }
-.areas li { background: var(--white); border: 1px solid #cfdcd3; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+.areas li { background: var(--white); border: 1px solid #ddd1bb; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
 
 /* Form */
 form.estimate { display: grid; gap: 14px; }
 form.estimate label { font-weight: 600; display: block; margin-bottom: 4px; }
-form.estimate input, form.estimate textarea { width: 100%; padding: 12px; border: 1px solid #c8d3cc; border-radius: 8px; font: inherit; }
+form.estimate input, form.estimate textarea { width: 100%; padding: 12px; border: 1px solid #d6cab4; border-radius: 8px; font: inherit; }
 form.estimate textarea { min-height: 140px; }
 .two-col { display: grid; gap: 40px; grid-template-columns: 1.3fr 1fr; }
 @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
 
 /* Footer */
-footer.site { background: #142619; color: #cfdcd3; padding: 40px 0 24px; font-size: .95rem; }
+footer.site { background: #2a221a; color: #ddd1bb; padding: 40px 0 24px; font-size: .95rem; }
 footer.site a { color: #ffffff; }
 footer.site .grid { margin-bottom: 24px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 footer.site h3 { color: var(--white); font-size: 1.05rem; }
 footer.site ul { list-style: none; padding: 0; margin: 0; }
-footer.site .copy { border-top: 1px solid #2d4535; padding-top: 16px; text-align: center; }
+footer.site .copy { border-top: 1px solid #4a3d2f; padding-top: 16px; text-align: center; }
 
 /* Job photos gallery */
 .gallery { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.gallery figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #dfe6e1; }
+.gallery figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #e6dccb; }
 .gallery img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; transition: transform .2s; }
 .gallery a:hover img { transform: scale(1.03); }
 .gallery figcaption { padding: 10px 14px; font-size: .95rem; color: var(--muted); }
@@ -107,7 +108,7 @@ section[id] { scroll-margin-top: 90px; }
 
 /* Job videos (Facebook embeds, vertical) */
 .videos { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.videos figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #dfe6e1; }
+.videos figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #e6dccb; }
 .videos iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; background: #111; }
 .videos figcaption { padding: 10px 14px; font-size: .95rem; color: var(--muted); }
 
@@ -146,13 +147,13 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .hero-instant { margin: 14px 0 0; } .hero-instant a { color: inherit; }
 
 /* Emergency & storm tree work (big call-out) */
-.emergency { background: linear-gradient(135deg, #7a1f12, #b8360f); color: var(--white); padding: 72px 0; }
+.emergency { background: linear-gradient(135deg, #4a3826, #6e5236); color: var(--white); padding: 72px 0; }
 .emergency-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 .emergency-tag { display: inline-block; background: rgba(0,0,0,.25); padding: 6px 14px; border-radius: 999px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .9rem; }
 .emergency h2 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); }
 .emergency-lead { font-size: 1.25rem; max-width: 640px; }
-.btn.emergency-call { background: var(--white); color: #8f2410 !important; font-size: clamp(1.2rem, 3vw, 1.6rem); padding: 18px 30px; margin: 8px 0 24px; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
-.btn.emergency-call:hover { background: #fff3ec; }
+.btn.emergency-call { background: var(--white); color: #4a3826 !important; font-size: clamp(1.2rem, 3vw, 1.6rem); padding: 18px 30px; margin: 8px 0 24px; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+.btn.emergency-call:hover { background: #f7efe0; }
 .emergency-list { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; font-size: 1.1rem; }
 .emergency-list li::before { content: "\2714"; margin-right: 10px; font-weight: 700; }
 .emergency-note { font-size: .98rem; opacity: .92; margin: 0; }
@@ -182,13 +183,13 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 }
 
 /* 5-day forecast strip (compact) */
-.wx { padding: 6px 0; background: #f4f7f5; border-bottom: 1px solid #e3e8e5; font-size: .82rem; }
+.wx { padding: 6px 0; background: #f3ecdc; border-bottom: 1px solid #e8dfcf; font-size: .82rem; }
 .wx[hidden] { display: none; }
 .wx-grid { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
 .wx-copy { margin: 0; color: var(--muted); line-height: 1.3; }
 .wx-copy strong { color: var(--green-dark); }
 .wx-days { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
-.wx-day { display: inline-flex; align-items: center; gap: 4px; background: var(--white); border: 1px solid #dfe6e1; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.wx-day { display: inline-flex; align-items: center; gap: 4px; background: var(--white); border: 1px solid #e6dccb; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .wx-name { font-weight: 700; color: var(--green-dark); }
 .wx-icon { font-size: .95rem; line-height: 1; }
 .wx-temp { font-weight: 600; }
@@ -231,3 +232,18 @@ form.estimate input[type=file] { padding: 10px; background: var(--green-light); 
 .fw-map { margin: 18px 0 0; }
 .fw-map iframe { display: block; width: 100%; height: 340px; border: 0; border-radius: var(--radius); box-shadow: 0 8px 22px -14px rgba(0,0,0,.4); }
 .fw-map figcaption { margin-top: 8px; font-size: .95rem; color: var(--muted); }
+
+/* ---- Farm & field look ---- */
+body { background: #fbf8f1; }
+h1, h2, h3, .logo, .price, .fw-amount { font-family: "Roboto Slab", Georgia, "Times New Roman", serif; letter-spacing: -.01em; }
+.hero { background: linear-gradient(160deg, #2f3a24 0%, #45562c 60%, #5b6b36 100%); }
+section.alt { background: #f3ecdc; }
+.card { background: #fffdf8; }
+.topbar { background: #2f3a24; }
+.cta-band { background: linear-gradient(160deg, #3d3020, #5a4630); }
+.emergency { background: linear-gradient(160deg, #3d3020 0%, #5a4630 100%); }
+.emergency-tag { background: #d9b26b; color: #3d3020; }
+.btn.emergency-call { color: #4a3826 !important; }
+.hero-badge { background: #d9b26b; color: #2f3a24; }
+.est-section { background: #f3ecdc; }
+.wx { background: #f3ecdc; }
