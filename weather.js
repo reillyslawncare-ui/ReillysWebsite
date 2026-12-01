@@ -15,12 +15,9 @@
         const pop = t.precipitation_probability_max[i] ?? 0, amt = t.precipitation_sum[i] ?? 0;
         const rainy = pop >= 60 || amt >= 0.15;
         const sunday = new Date(iso + "T12:00:00").getDay() === 0;
-        return `<li class="wx-day${rainy ? " wx-rain" : ""}">
-          <span class="wx-name">${dayName(iso, i)}</span>
-          <span class="wx-icon" aria-hidden="true">${icon(t.weather_code[i])}</span>
-          <span class="wx-temp">${Math.round(t.temperature_2m_max[i])}&deg; / ${Math.round(t.temperature_2m_min[i])}&deg;</span>
-          <span class="wx-pop">${pop}% rain</span>
-          ${sunday ? `<span class="wx-tag wx-off">Closed</span>` : rainy ? `<span class="wx-tag">Likely rain day</span>` : ""}
+        const tag = sunday ? `<span class="wx-tag wx-off">Closed</span>` : rainy ? `<span class="wx-tag">Rain</span>` : "";
+        return `<li class="wx-day${rainy ? " wx-rain" : ""}" title="${pop}% chance of rain">
+          <span class="wx-name">${dayName(iso, i)}</span><span class="wx-icon" aria-hidden="true">${icon(t.weather_code[i])}</span><span class="wx-temp">${Math.round(t.temperature_2m_max[i])}&deg;<span class="wx-lo">/${Math.round(t.temperature_2m_min[i])}&deg;</span></span>${tag}
         </li>`;
       }).join("");
       box.querySelector(".wx-days").innerHTML = days;
