@@ -102,3 +102,19 @@ footer.site .copy { border-top: 1px solid #2d4535; padding-top: 16px; text-align
 
 /* Keep sticky header from covering section headings when jumping to them */
 section[id] { scroll-margin-top: 90px; }
+
+/* Job videos (Facebook embeds, vertical) */
+.videos { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.videos figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #dfe6e1; }
+.videos iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; background: #111; }
+.videos figcaption { padding: 10px 14px; font-size: .95rem; color: var(--muted); }
+
+/* Send us your tree photos */
+.photo-quote { background: var(--white); border-top: 4px solid var(--accent); }
+.tips { padding-left: 20px; margin: 0 0 16px; }
+.tips li { margin-bottom: 6px; }
+.pq-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.pq-preview:empty { display: none; }
+.pq-preview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.pq-status { margin: 0; color: var(--muted); }
+form.estimate input[type=file] { padding: 10px; background: var(--green-light); }
