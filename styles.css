@@ -92,3 +92,10 @@ footer.site .grid { margin-bottom: 24px; }
 footer.site h3 { color: var(--white); font-size: 1.05rem; }
 footer.site ul { list-style: none; padding: 0; margin: 0; }
 footer.site .copy { border-top: 1px solid #2d4535; padding-top: 16px; text-align: center; }
+
+/* Job photos gallery */
+.gallery { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.gallery figure { margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid #dfe6e1; }
+.gallery img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; transition: transform .2s; }
+.gallery a:hover img { transform: scale(1.03); }
+.gallery figcaption { padding: 10px 14px; font-size: .95rem; color: var(--muted); }
