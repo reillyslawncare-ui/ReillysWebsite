@@ -99,3 +99,6 @@ footer.site .copy { border-top: 1px solid #2d4535; padding-top: 16px; text-align
 .gallery img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; transition: transform .2s; }
 .gallery a:hover img { transform: scale(1.03); }
 .gallery figcaption { padding: 10px 14px; font-size: .95rem; color: var(--muted); }
+
+/* Keep sticky header from covering section headings when jumping to them */
+section[id] { scroll-margin-top: 90px; }
