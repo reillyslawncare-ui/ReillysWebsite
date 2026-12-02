@@ -246,6 +246,18 @@ async function handle(req, res) {
     return true;
   }
 
+  // Intuit sends the owner here after they disconnect the app inside QuickBooks.
+  if (url.pathname === "/qbo/disconnect") {
+    const t = loadToken();
+    let still = false;
+    if (t) { try { await api("GET", "companyinfo/" + t.realmId); still = true; } catch { still = false; } }
+    if (t && !still) { token = null; try { fs.unlinkSync(TOKEN_FILE); } catch { /* nothing saved */ } }
+    page(res, 200, still ? "QuickBooks is still connected" : "QuickBooks is disconnected",
+      still ? "<p>To disconnect, open QuickBooks, go to Apps, find this app and choose Disconnect.</p>"
+            : "<p>The website will no longer create estimates in QuickBooks. You can reconnect any time from the connect link.</p>");
+    return true;
+  }
+
   if (url.pathname === "/qbo/connect") {
     if (!configured()) { page(res, 503, "Not set up", "<p>QuickBooks keys are not set in Render yet.</p>"); return true; }
     const state = crypto.randomBytes(24).toString("hex");
