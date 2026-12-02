@@ -272,3 +272,10 @@ section.alt figcaption { color: var(--muted); }
 /* Review page */
 .btn.review-btn { font-size: clamp(1.2rem, 3vw, 1.5rem); padding: 18px 32px; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
 @media (max-width: 800px) { .btn.review-btn { display: block; text-align: center; width: 100%; } }
+
+/* Social callouts (Contact page) */
+.social-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.social-cta { display: inline-flex; align-items: center; gap: 8px; }
+.cta-arrow { display: inline-block; font-size: 1.15rem; animation: cta-point 1.1s ease-in-out infinite; }
+@keyframes cta-point { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .cta-arrow { animation: none; } }
