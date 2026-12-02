@@ -251,5 +251,13 @@ section.alt { background: #f3ecdc; }
 /* ---- Red instead of beige ---- */
 :root { --green-light: #f8d9d4; }
 body { background: #ffffff; }
-section.alt, .est-section, .wx { background: #f8d9d4; }
+section.alt, .est-section { background: #9e2a20; color: #fff; }
+section.alt h2, section.alt > .container > p, section.alt .post > h3, section.alt .post > p, section.alt .post > ul, section.alt .post > ol, section.alt .section-intro { color: #fff; }
+section.alt .post > p a, section.alt .post li a, section.alt > .container > p a { color: #ffd9a8; }
+section.alt .card, section.alt .card h2, section.alt .card p { color: var(--text); }
+section.alt .card h3 { color: var(--green-dark); }
 .card { background: #ffffff; }
+.wx { background: #f8d9d4; }
+section.alt .areas li { color: var(--text); }
+section.alt .quote-by { color: #ffd9a8; }
+section.alt figcaption { color: var(--muted); }
