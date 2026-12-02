@@ -32,9 +32,17 @@
   });
 </script>
 <meta charset="utf-8">
+<script>
+  // Old website used /blog?post=name. Send those visitors to the new post.
+  (function () {
+    var m = location.search.match(/[?&]post=([a-z0-9-]+)/);
+    var moved = ["hedge-trimming-service-nashville","leaf-removal-service-gallatin","mulch-installation-services-franklin","stump-grinding-service-brentwood"];
+    if (m && moved.indexOf(m[1]) !== -1) location.replace("/blog/" + m[1] + "/");
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog | Tree Care Tips | Reilly's Tree Service</title>
-<meta name="description" content="Tree care tips and news from Reilly's Tree Service in Middle Tennessee.">
+<meta name="description" content="Tree care tips from Reilly&#x27;s Tree Service: tree removal costs, when to trim, storm damage, stump grinding, mulch and lawn care in Middle Tennessee.">
 <link rel="canonical" href="https://www.reillys-tree-services.com/blog/">
 <link rel="icon" href="/images/logo/favicon-32.png" sizes="32x32">
 <link rel="icon" href="/images/logo/favicon-192.png" sizes="192x192">
@@ -43,7 +51,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reilly's Tree Service">
 <meta property="og:title" content="Blog | Tree Care Tips | Reilly&#x27;s Tree Service">
-<meta property="og:description" content="Tree care tips and news from Reilly&#x27;s Tree Service in Middle Tennessee.">
+<meta property="og:description" content="Tree care tips from Reilly&#x27;s Tree Service: tree removal costs, when to trim, storm damage, stump grinding, mulch and lawn care in Middle Tennessee.">
 <meta property="og:url" content="https://www.reillys-tree-services.com/blog/">
 <meta property="og:image" content="https://www.reillys-tree-services.com/images/reillys-bucket-truck.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -79,6 +87,13 @@
 <section>
   <div class="container">
     <div class="grid">
+      <a class="card post-card" href="/blog/hedge-trimming-service-nashville/"><p class="post-date">December 1, 2026</p><h3>Hedge Trimming in Nashville: What to Expect</h3><p>What a hedge trimming visit includes, how often you need one and when to schedule it.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/leaf-removal-service-gallatin/"><p class="post-date">December 1, 2026</p><h3>Leaf Removal in Gallatin: When and Why to Clear Your Yard</h3><p>Why a thick layer of leaves hurts your lawn, when to clear it and what a fall cleanup includes.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/mulch-installation-services-franklin/"><p class="post-date">December 1, 2026</p><h3>Mulch Installation in Franklin: How Much, What Kind and When</h3><p>How deep to mulch, which kind to choose and how to work out how much you need.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/stump-grinding-service-brentwood/"><p class="post-date">December 1, 2026</p><h3>Stump Grinding in Brentwood: What Homeowners Should Know</h3><p>How stump grinding works, how deep it goes and what is left when we are done.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/tree-removal-cost-nashville/"><p class="post-date">December 1, 2026</p><h3>How Much Does Tree Removal Cost in Nashville?</h3><p>Typical Nashville-area prices by tree size, and what makes a job cost more or less.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/best-time-to-trim-trees-tennessee/"><p class="post-date">December 1, 2026</p><h3>When Is the Best Time to Trim Trees in Middle Tennessee?</h3><p>Which trees to prune in winter, which to wait on and what can be cut any time.</p><span>Read more &rarr;</span></a>
+      <a class="card post-card" href="/blog/neighbors-tree-fell-on-my-property-tennessee/"><p class="post-date">December 1, 2026</p><h3>My Neighbor's Tree Fell in My Yard. Who Pays in Tennessee?</h3><p>Who usually pays, what to do first and how to head off the problem before a storm.</p><span>Read more &rarr;</span></a>
       <a class="card post-card" href="/blog/signs-a-tree-needs-to-come-down/"><p class="post-date">December 1, 2026</p><h3>7 Signs a Tree Needs to Come Down</h3><p>How to tell when a tree on your property has become a hazard, and what to do about it.</p><span>Read more &rarr;</span></a>
       <a class="card post-card" href="/blog/tree-down-after-a-storm/"><p class="post-date">December 1, 2026</p><h3>Tree Down After a Storm? What to Do First</h3><p>A simple checklist for the first hour after a storm drops a tree or big limb on your property.</p><span>Read more &rarr;</span></a>
       <a class="card post-card" href="/blog/stump-grinding-vs-stump-removal/"><p class="post-date">December 1, 2026</p><h3>Stump Grinding vs. Stump Removal: Which Do You Need?</h3><p>The difference between grinding a stump and pulling it out, and how to choose.</p><span>Read more &rarr;</span></a>
@@ -128,6 +143,7 @@
           <li><a href="/#job-photos">Job Photos</a></li>
           <li><a href="/estimate/">Instant Estimate</a></li>
           <li><a href="/firewood/">Firewood</a></li>
+          <li><a href="/service-areas/">Service Areas</a></li>
           <li><a href="/blog/">Blog</a></li>
           <li><a href="/contact/">Contact / Free Estimate</a></li>
         </ul>

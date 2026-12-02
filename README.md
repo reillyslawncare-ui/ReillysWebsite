@@ -37,3 +37,9 @@ Every page has the Google Analytics tag (ID `G-0LGQLDNQ0Y`) at the top of its `<
 ## Meta (Facebook) Pixel
 
 Every page has the Meta Pixel (ID `2606222633195850`) at the top of its `<head>`. It tracks page views, counts phone/text taps as `Contact`, and counts form submissions as `Lead`. If you add a new page, copy that block into it.
+
+## Town pages, blog and photos
+
+- Each town has its own page in a folder named `tree-service-TOWN-tn`, and `service-areas/index.html` lists them all.
+- Blog posts live in `blog/POST-NAME/index.html`. To add one, copy an existing post folder, change the text, add a card to `blog/index.html` and a line to `sitemap.xml`.
+- Photos: the full-size photo goes in `images/`, and a smaller copy (800 pixels wide) with the same name goes in `images/sm/`. Pages show the small one and link to the large one.

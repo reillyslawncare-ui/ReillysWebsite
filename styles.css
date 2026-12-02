@@ -262,3 +262,9 @@ section.alt .card h3 { color: var(--green-dark); }
 section.alt .areas li { color: var(--text); }
 section.alt .quote-by { color: #ffd9a8; }
 section.alt figcaption { color: var(--muted); }
+
+/* Linked town chips and card headings */
+.areas li a { color: inherit; text-decoration: none; }
+.areas li:hover { border-color: var(--green); }
+.card h3 a { color: inherit; text-decoration: none; }
+.card h3 a:hover { text-decoration: underline; }
