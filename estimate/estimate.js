@@ -193,7 +193,7 @@
       const res = await fetch(API, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ photos: photos.map((p) => p.dataUrl), notes: $("estNotes").value, stump: $("estStump").checked }),
+        body: JSON.stringify({ photos: photos.map((p) => p.dataUrl), notes: $("estNotes").value, stump: $("estStump").checked, contact: contact() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {

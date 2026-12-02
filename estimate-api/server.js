@@ -7,9 +7,11 @@
 //                       (default: the live site and the onrender.com test address)
 //   ANTHROPIC_MODEL     optional — defaults to claude-sonnet-5-5
 //   DAILY_LIMIT         optional — max estimates per day across all visitors (default 300)
+//   QBO_*               optional — QuickBooks connection, see quickbooks.js
 
 const http = require("http");
 const { priceEstimate, PRICES } = require("./pricing");
+const qbo = require("./quickbooks");
 
 const PORT = process.env.PORT || 10000;
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -146,6 +148,10 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
     return send(res, 200, { ok: true, prices: PRICES }, origin);
   }
+  if (req.method === "GET" && req.url.startsWith("/qbo/")) {
+    try { if (await qbo.handle(req, res)) return; } catch (e) { console.error("qbo page failed", e.message); }
+    if (res.headersSent) return;
+  }
   if (req.method !== "POST" || req.url !== "/api/estimate") return send(res, 404, { error: "not_found" }, origin);
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
 
@@ -171,6 +177,17 @@ const server = http.createServer(async (req, res) => {
   try {
     const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "");
     const price = priceEstimate(ai, { stump: !!input.stump });
+    // Put a draft estimate in QuickBooks for the owner to review and send. Never blocks the customer's price.
+    const c = input.contact && typeof input.contact === "object" ? input.contact : null;
+    if (c && price.ok && qbo.configured()) {
+      const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+      const contact = { name: str(c.name, 100), phone: str(c.phone, 30), email: str(c.email, 100), address: str(c.address, 300) };
+      if (contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.email)) contact.email = "";
+      if (contact.name) {
+        qbo.createDraftEstimate(contact, ai, price, typeof input.notes === "string" ? input.notes.slice(0, 500) : "")
+          .catch((e) => console.error("qbo: draft estimate failed", e.message));
+      }
+    }
     console.log("estimate", JSON.stringify({ h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));
     return send(res, 200, {
       ok: true,
