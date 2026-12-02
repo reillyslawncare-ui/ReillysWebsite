@@ -33,3 +33,7 @@ The contact form sends submissions to reillys.tree.services@gmail.com through Fo
 ## Google Analytics
 
 Every page has the Google Analytics tag (ID `G-0LGQLDNQ0Y`) at the top of its `<head>`. Taps on the phone number and Text buttons are counted as `phone_call_click` and `text_click` events. If you add a new page, copy that block into it.
+
+## Meta (Facebook) Pixel
+
+Every page has the Meta Pixel (ID `2606222633195850`) at the top of its `<head>`. It tracks page views, counts phone/text taps as `Contact`, and counts form submissions as `Lead`. If you add a new page, copy that block into it.
