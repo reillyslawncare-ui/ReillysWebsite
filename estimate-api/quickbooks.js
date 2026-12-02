@@ -1,6 +1,7 @@
 // Reilly's Tree Service — QuickBooks Online connection.
-// Creates a DRAFT estimate in QuickBooks for every instant quote. Nothing is emailed to the
-// customer from here: the owner opens the estimate in QuickBooks, checks it and taps Send.
+// Creates an estimate in QuickBooks for every instant quote and, when the customer gave an
+// email address, has QuickBooks email it to them automatically (from the owner's own QuickBooks,
+// with the business's branding). If no email was given, it's left as a draft for the owner to send.
 //
 // Environment variables (set in Render → reillys-estimate-api → Environment):
 //   QBO_CLIENT_ID       from developer.intuit.com → your app → Keys and credentials
@@ -205,7 +206,7 @@ async function createDraftEstimate(contact, ai, price, notes) {
     CustomerRef: { value: customer.Id },
     Line: lines,
     TxnStatus: "Pending",
-    EmailStatus: "NotSet", // not queued to send; the owner sends it from QuickBooks after checking
+    EmailStatus: "NotSet",
     CustomerMemo: { value: MEMO },
     PrivateNote: clean(
       `Website instant estimate (AI from photo, confidence ${ai.confidence}). Phone ${contact.phone || "n/a"}. ` +
@@ -215,7 +216,22 @@ async function createDraftEstimate(contact, ai, price, notes) {
   if (contact.address) body.ShipAddr = { Line1: clean(contact.address, 400) };
 
   const est = (await api("POST", "estimate", body)).Estimate;
-  console.log("qbo: draft estimate created", JSON.stringify({ id: est.Id, doc: est.DocNumber, total: est.TotalAmt }));
+  console.log("qbo: estimate created", JSON.stringify({ id: est.Id, doc: est.DocNumber, total: est.TotalAmt }));
+
+  // Setting EmailStatus alone doesn't send anything — QuickBooks only emails when you call its
+  // own "send" operation. Only do this when the customer actually gave an email address.
+  if (contact.email) {
+    try {
+      await api("POST", `estimate/${est.Id}/send?sendTo=${encodeURIComponent(contact.email)}`);
+      console.log("qbo: estimate emailed to customer", JSON.stringify({ id: est.Id, to: contact.email }));
+    } catch (e) {
+      // The estimate still exists as a draft in QuickBooks even if the send call fails.
+      console.error("qbo: could not email estimate", est.Id, e.message);
+    }
+  } else {
+    console.log("qbo: no customer email given — left as a draft for the owner to send", est.Id);
+  }
+
   return { id: est.Id, docNumber: est.DocNumber, total: est.TotalAmt };
 }
 
@@ -289,7 +305,7 @@ async function handle(req, res) {
         access_expires: Date.now() + (Number(d.expires_in) || 3600) * 1000,
       });
       itemCache.clear();
-      page(res, 200, "QuickBooks is connected", `<p>Mode: <b>${ENV}</b>. New instant quotes will now show up in QuickBooks as draft estimates.</p>` +
+      page(res, 200, "QuickBooks is connected", `<p>Mode: <b>${ENV}</b>. New instant quotes will now show up in QuickBooks, and customers who gave an email address will be emailed their estimate automatically.</p>` +
         (lastSaveError ? `<p style="color:#b00">Warning: could not save to disk (${lastSaveError}).</p>` : ""));
     } catch (e) {
       console.error("qbo: connect failed", e.message);

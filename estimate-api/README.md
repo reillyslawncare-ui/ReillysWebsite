@@ -10,9 +10,9 @@ Runs on Render as its own **Web Service** (separate from the static website).
   - `DAILY_LIMIT` — optional. Max estimates per day (default 300) to cap AI costs.
 - **Check it's running:** open https://reillys-estimate-api.onrender.com/health
 
-## QuickBooks draft estimates
+## QuickBooks estimates
 
-Every instant quote also creates a **draft estimate** in QuickBooks Online (customer added if new). Nothing is emailed from the website: open the estimate in QuickBooks, check it and tap Send. Each estimate carries the note "Preliminary estimate from photo. Final price confirmed on site before any work starts." (change it in `quickbooks.js`, `MEMO`).
+Every instant quote also creates an **estimate** in QuickBooks Online (customer added if new). If the customer gave an email address, QuickBooks emails it to them automatically (from the owner's own QuickBooks, with the business's branding) — no review step. If no email was given, it's left as a draft in QuickBooks for the owner to send. Each estimate carries the note "Preliminary estimate from photo. Final price confirmed on site before any work starts." (change it in `quickbooks.js`, `MEMO`).
 
 - **Settings (Render → reillys-estimate-api → Environment):** `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET` (from developer.intuit.com → your app → Keys and credentials), `QBO_ENV` (`sandbox` or `production`), `QBO_REALM_ID` (your QuickBooks Company ID; the site will only connect to that company).
 - **Disk:** add a small disk mounted at `/var/data` so the QuickBooks connection survives restarts.
