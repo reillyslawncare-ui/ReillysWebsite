@@ -6,7 +6,8 @@
 //   QBO_CLIENT_ID       from developer.intuit.com → your app → Keys and credentials
 //   QBO_CLIENT_SECRET   same place
 //   QBO_ENV             "sandbox" for Intuit's practice company, "production" for the real books
-//   QBO_ADMIN_KEY       any long random password; needed to open the /qbo/connect link
+//   QBO_REALM_ID        the QuickBooks Company ID this site is allowed to connect to (not a secret).
+//                       The connect link only works for someone who can sign in to that company.
 //   QBO_REDIRECT_URI    optional; defaults to https://reillys-estimate-api.onrender.com/qbo/callback
 //   QBO_TOKEN_FILE      optional; where the connection is saved (default /var/data/qbo-token.json)
 //
@@ -19,7 +20,7 @@ const crypto = require("crypto");
 const CLIENT_ID = process.env.QBO_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.QBO_CLIENT_SECRET || "";
 const ENV = (process.env.QBO_ENV || "sandbox").toLowerCase() === "production" ? "production" : "sandbox";
-const ADMIN_KEY = process.env.QBO_ADMIN_KEY || "";
+const REALM_ID = (process.env.QBO_REALM_ID || "").replace(/\s/g, "");
 const REDIRECT_URI = process.env.QBO_REDIRECT_URI || "https://reillys-estimate-api.onrender.com/qbo/callback";
 const TOKEN_FILE = process.env.QBO_TOKEN_FILE || "/var/data/qbo-token.json";
 const API_BASE = ENV === "production" ? "https://quickbooks.api.intuit.com" : "https://sandbox-quickbooks.api.intuit.com";
@@ -31,15 +32,18 @@ const MINOR = "75";
 // The note printed on every estimate.
 const MEMO = "Preliminary estimate from photo. Final price confirmed on site before any work starts.";
 
-const configured = () => !!(CLIENT_ID && CLIENT_SECRET && ADMIN_KEY);
+const configured = () => !!(CLIENT_ID && CLIENT_SECRET && REALM_ID);
 
 // ---- saved connection (refresh token + company id) ----
 let token = null; // { realmId, refresh_token, access_token, access_expires }
 let lastSaveError = null;
 
 function loadToken() {
-  if (token) return token;
-  try { token = JSON.parse(fs.readFileSync(TOKEN_FILE, "utf8")); } catch { token = null; }
+  if (!token) {
+    try { token = JSON.parse(fs.readFileSync(TOKEN_FILE, "utf8")); } catch { token = null; }
+  }
+  // Ignore a saved connection to a different company than the one allowed in settings.
+  if (token && String(token.realmId) !== REALM_ID) return null;
   return token;
 }
 
@@ -217,11 +221,6 @@ async function createDraftEstimate(contact, ai, price, notes) {
 
 // ---- one-time connect pages (owner only) ----
 const states = new Map(); // state -> expiry
-function keyOk(k) {
-  if (!ADMIN_KEY || typeof k !== "string") return false;
-  const a = Buffer.from(k), b = Buffer.from(ADMIN_KEY);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
 const page = (res, status, title, body) => {
   res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
   res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
@@ -234,23 +233,21 @@ async function handle(req, res) {
   if (req.method !== "GET" || !url.pathname.startsWith("/qbo/")) return false;
 
   if (url.pathname === "/qbo/status") {
-    if (!keyOk(url.searchParams.get("key"))) { page(res, 403, "Not allowed", "<p>Wrong or missing key.</p>"); return true; }
     const t = loadToken();
-    let company = "";
+    let working = "";
     if (t) {
-      try { company = (await api("GET", "companyinfo/" + t.realmId)).CompanyInfo.CompanyName; }
-      catch (e) { company = "(could not reach QuickBooks: " + e.message.slice(0, 80) + ")"; }
+      try { await api("GET", "companyinfo/" + t.realmId); working = "yes"; }
+      catch (e) { working = "no (" + e.message.slice(0, 40).replace(/</g, "&lt;") + ")"; }
     }
     page(res, 200, "QuickBooks connection",
       `<p>Mode: <b>${ENV}</b></p><p>Keys set: <b>${configured() ? "yes" : "no"}</b></p>` +
-      `<p>Connected: <b>${t ? "yes" : "no"}</b>${t ? " to <b>" + company.replace(/</g, "&lt;") + "</b>" : ""}</p>` +
+      `<p>Connected: <b>${t ? "yes" : "no"}</b></p>` + (t ? `<p>QuickBooks answering: <b>${working}</b></p>` : "") +
       (lastSaveError ? `<p style="color:#b00">Warning: the connection could not be saved to disk (${lastSaveError}). It will be lost when the server restarts.</p>` : ""));
     return true;
   }
 
   if (url.pathname === "/qbo/connect") {
     if (!configured()) { page(res, 503, "Not set up", "<p>QuickBooks keys are not set in Render yet.</p>"); return true; }
-    if (!keyOk(url.searchParams.get("key"))) { page(res, 403, "Not allowed", "<p>Wrong or missing key.</p>"); return true; }
     const state = crypto.randomBytes(24).toString("hex");
     states.set(state, Date.now() + 15 * 60_000);
     const to = AUTH_URL + "?" + new URLSearchParams({
@@ -267,6 +264,10 @@ async function handle(req, res) {
     states.delete(state);
     if (!exp || exp < Date.now()) { page(res, 400, "Link expired", "<p>Please start again from the connect link.</p>"); return true; }
     if (url.searchParams.get("error")) { page(res, 400, "Not connected", "<p>QuickBooks was not connected.</p>"); return true; }
+    if (String(url.searchParams.get("realmId") || "") !== REALM_ID) {
+      page(res, 403, "Wrong company", "<p>That is not the QuickBooks company this website is set up for. Nothing was connected.</p>");
+      return true;
+    }
     try {
       const d = await tokenRequest({ grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: REDIRECT_URI });
       saveToken({
