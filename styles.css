@@ -247,3 +247,9 @@ section.alt { background: #f3ecdc; }
 .hero-badge { background: #d9b26b; color: #2f3a24; }
 .est-section { background: #f3ecdc; }
 .wx { background: #f3ecdc; }
+
+/* ---- Red instead of beige ---- */
+:root { --green-light: #f8d9d4; }
+body { background: #ffffff; }
+section.alt, .est-section, .wx { background: #f8d9d4; }
+.card { background: #ffffff; }
