@@ -1,0 +1,113 @@
+// Reilly's Tree Service — emails the instant estimate straight to the customer, with a copy to
+// the owner. Uses SendGrid's plain REST API (one fetch call, no npm package needed).
+//
+// Environment variables (Render -> reillys-estimate-api -> Environment):
+//   SENDGRID_API_KEY   from sendgrid.com -> Settings -> API Keys (needs "Mail Send" permission)
+//   MAIL_FROM          the address verified under Settings -> Sender Authentication ->
+//                       Single Sender Verification, e.g. reillys.tree.services@gmail.com
+//   MAIL_FROM_NAME     optional, shown as the "from" name. Defaults to "Reilly's Tree Service".
+//   OWNER_EMAIL        optional, where the owner's copy goes. Defaults to MAIL_FROM.
+//
+// No npm packages needed.
+
+const { MEMO } = require("./quickbooks");
+
+const FROM = (process.env.MAIL_FROM || "").trim();
+const FROM_NAME = process.env.MAIL_FROM_NAME || "Reilly's Tree Service";
+const OWNER = (process.env.OWNER_EMAIL || FROM).trim();
+const KEY = process.env.SENDGRID_API_KEY || "";
+
+const configured = () => !!(KEY && FROM);
+
+const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+function rows(price) {
+  const r = [["Tree removal", price.removal]];
+  if (price.includeStump) r.push(["Stump grinding", price.stumpPrice]);
+  return r;
+}
+
+function estimateHtml(contact, ai, price) {
+  const species = ai.species_guess && ai.species_guess !== "unknown" ? ai.species_guess + " " : "";
+  return `
+    <div style="font-family:system-ui,Arial,sans-serif;max-width:560px;margin:0 auto;color:#222">
+      <h2 style="color:#3d5a2a;margin-bottom:4px">Reilly's Tree Service</h2>
+      <p style="color:#555;margin-top:0">Your instant estimate</p>
+      <p>Hi ${esc(contact.name || "there")},</p>
+      <p>Thanks for sending photos of your ${esc(species)}tree. Here's our instant estimate:</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0">
+        ${rows(price).map((r) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">${esc(r[0])}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right">${money(r[1])}</td></tr>`).join("")}
+        <tr><td style="padding:10px 0;font-weight:bold">Estimated total</td><td style="padding:10px 0;font-weight:bold;text-align:right">${money(price.total)}</td></tr>
+      </table>
+      <p style="color:#555;font-size:13px">${esc(MEMO)}</p>
+      ${contact.address ? `<p>Property: ${esc(contact.address)}</p>` : ""}
+      <p>Reply to this email, or call or text us at <a href="tel:+16158012496">(615) 801-2496</a>, to schedule.</p>
+      <p>&mdash; Reilly's Tree Service</p>
+    </div>`;
+}
+
+function estimateText(contact, ai, price, notes) {
+  const species = ai.species_guess && ai.species_guess !== "unknown" ? ai.species_guess + " " : "";
+  return [
+    `Reilly's Tree Service -- Your instant estimate`,
+    ``,
+    `Hi ${contact.name || "there"},`,
+    `Thanks for sending photos of your ${species}tree. Here's our instant estimate:`,
+    ``,
+    ...rows(price).map((r) => `${r[0]}: ${money(r[1])}`),
+    `Estimated total: ${money(price.total)}`,
+    ``,
+    MEMO,
+    contact.address ? `Property: ${contact.address}` : "",
+    `Call or text (615) 801-2496 to schedule.`,
+  ].filter(Boolean).join("\n");
+}
+
+async function send(payload) {
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: { authorization: "Bearer " + KEY, "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error("sendgrid_" + res.status + ": " + t.slice(0, 300));
+  }
+}
+
+// contact: { name, phone, email, address }   ai: tree measurements   price: result of priceEstimate()
+async function sendEstimateEmail(contact, ai, price, notes) {
+  if (!configured() || !price || !price.ok || !contact) return;
+  const from = { email: FROM, name: FROM_NAME };
+  const subject = `Your tree service estimate — ${money(price.total)}`;
+
+  if (contact.email) {
+    const to = { email: contact.email };
+    if (contact.name) to.name = contact.name;
+    const personalization = { to: [to] };
+    if (OWNER && OWNER.toLowerCase() !== contact.email.toLowerCase()) personalization.bcc = [{ email: OWNER }];
+    await send({
+      personalizations: [personalization],
+      from, subject,
+      content: [
+        { type: "text/plain", value: estimateText(contact, ai, price, notes) },
+        { type: "text/html", value: estimateHtml(contact, ai, price) },
+      ],
+    });
+    console.log("mail: estimate emailed to customer", JSON.stringify({ to: contact.email }));
+  } else if (OWNER) {
+    // No customer email on file -- just make sure the owner still sees the lead.
+    const body = estimateText(contact, ai, price, notes) +
+      `\n\nPhone: ${contact.phone || "n/a"}\nAddress: ${contact.address || "n/a"}\nNotes: ${notes || "none"}` +
+      `\n\n(No email address was given, so nothing was sent to the customer.)`;
+    await send({
+      personalizations: [{ to: [{ email: OWNER }] }],
+      from, subject: `New instant quote (no customer email) — ${subject}`,
+      content: [{ type: "text/plain", value: body }],
+    });
+    console.log("mail: owner notified, no customer email given");
+  }
+}
+
+module.exports = { sendEstimateEmail, configured };

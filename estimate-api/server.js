@@ -12,6 +12,7 @@
 const http = require("http");
 const { priceEstimate, PRICES } = require("./pricing");
 const qbo = require("./quickbooks");
+const mailer = require("./email");
 
 const PORT = process.env.PORT || 10000;
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -177,15 +178,21 @@ const server = http.createServer(async (req, res) => {
   try {
     const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "");
     const price = priceEstimate(ai, { stump: !!input.stump });
-    // Put a draft estimate in QuickBooks for the owner to review and send. Never blocks the customer's price.
+    // Email the customer their estimate (with a copy to the owner), and/or put it in QuickBooks
+    // if that's connected. Neither ever blocks the customer from seeing their price.
     const c = input.contact && typeof input.contact === "object" ? input.contact : null;
-    if (c && price.ok && qbo.configured()) {
+    if (c && price.ok && (qbo.configured() || mailer.configured())) {
       const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
       const contact = { name: str(c.name, 100), phone: str(c.phone, 30), email: str(c.email, 100), address: str(c.address, 300) };
       if (contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.email)) contact.email = "";
+      const notes = typeof input.notes === "string" ? input.notes.slice(0, 500) : "";
       if (contact.name) {
-        qbo.createDraftEstimate(contact, ai, price, typeof input.notes === "string" ? input.notes.slice(0, 500) : "")
-          .catch((e) => console.error("qbo: draft estimate failed", e.message));
+        if (qbo.configured()) {
+          qbo.createDraftEstimate(contact, ai, price, notes).catch((e) => console.error("qbo: draft estimate failed", e.message));
+        }
+        if (mailer.configured()) {
+          mailer.sendEstimateEmail(contact, ai, price, notes).catch((e) => console.error("mail: send failed", e.message));
+        }
       }
     }
     console.log("estimate", JSON.stringify({ h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));
