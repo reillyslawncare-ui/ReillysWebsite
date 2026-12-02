@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0LGQLDNQ0Y"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0LGQLDNQ0Y');
+  // Count taps on the phone number and text buttons
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="sms:"]');
+    if (a) gtag('event', a.href.indexOf('tel:') === 0 ? 'phone_call_click' : 'text_click', { link_url: a.href, page_path: location.pathname });
+  });
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reilly's Tree Service | Tree Removal & Trimming | Nashville & Middle TN</title>

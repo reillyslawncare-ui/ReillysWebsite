@@ -29,3 +29,7 @@ The header and footer are copied into each page. If you change the phone number 
 ## Estimate form
 
 The contact form sends submissions to reillys.tree.services@gmail.com through FormSubmit (formsubmit.co), which is free. The **first** submission sends a confirmation email to that inbox. Click the link in that email once, and every request after that will arrive normally.
+
+## Google Analytics
+
+Every page has the Google Analytics tag (ID `G-0LGQLDNQ0Y`) at the top of its `<head>`. Taps on the phone number and Text buttons are counted as `phone_call_click` and `text_click` events. If you add a new page, copy that block into it.
