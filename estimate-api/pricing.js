@@ -3,6 +3,8 @@
 // Base prices are typical (average) Nashville-area market prices, averaging published
 // Nashville cost data: small trees about $380–$450, medium about $745–$1,000,
 // large about $2,130–$2,200, stump grinding about $225–$250.
+// Trimming prices average published Nashville and national cost data by tree height:
+// small trees about $150–$450, medium about $390–$600, large about $800–$1,150.
 
 const PRICES = {
   removal: {
@@ -28,6 +30,21 @@ const PRICES = {
   },
 
   minimumJob: 300,
+
+  // ---- Tree trimming (price per tree, includes cleanup and haul-away) ----
+  trimming: {
+    small: 275,   // under 30 ft
+    medium: 525,  // 30–60 ft
+    large: 1000,  // 60–80 ft
+  },
+  // Extra charge for trimming as a share of the base price (0.20 = +20%).
+  trimAdders: {
+    nearStructure: 0.20,   // limbs over or touching the house, garage, shed, fence or deck
+    powerLines: 0.30,      // limbs touching or near the service line to the house
+    limitedAccess: 0.15,   // backyard / no truck or equipment access
+    deadOrHazard: 0.10,    // lots of dead, broken or hanging limbs
+  },
+  trimMinimum: 250,
 };
 
 const ADDER_LABELS = {
@@ -45,9 +62,10 @@ function roundTo(n, step = 25) {
 /**
  * ai: { is_tree, height_ft, trunk_diameter_in, near_structure, power_lines,
  *       limited_access, dead_or_hazard, confidence }
- * opts: { stump: boolean }
+ * opts: { stump: boolean, service: "removal" | "trimming" }
  */
 function priceEstimate(ai, opts = {}) {
+  if (opts.service === "trimming") return priceTrim(ai);
   if (!ai || !ai.is_tree) {
     return { ok: false, reason: "no_tree" };
   }
@@ -81,6 +99,8 @@ function priceEstimate(ai, opts = {}) {
 
   return {
     ok: true,
+    service: "removal",
+    work: removal,
     size,
     base,
     adders: applied,
@@ -89,6 +109,33 @@ function priceEstimate(ai, opts = {}) {
     includeStump: !!opts.stump,
     total,
   };
+}
+
+// Tree trimming: same size groups as removal, priced from PRICES.trimming.
+function priceTrim(ai) {
+  if (!ai || !ai.is_tree) return { ok: false, reason: "no_tree" };
+  const h = Number(ai.height_ft) || 0;
+  if (h > PRICES.maxQuoteHeightFt) return { ok: false, reason: "too_large" };
+  if (ai.confidence === "low") return { ok: false, reason: "low_confidence" };
+
+  const size = h < 30 ? "small" : h < 60 ? "medium" : "large";
+  const base = PRICES.trimming[size];
+  const flags = {
+    nearStructure: !!ai.near_structure,
+    powerLines: !!ai.power_lines,
+    limitedAccess: !!ai.limited_access,
+    deadOrHazard: !!ai.dead_or_hazard,
+  };
+  const applied = [];
+  let factor = 1;
+  for (const [key, on] of Object.entries(flags)) {
+    if (on) {
+      factor += PRICES.trimAdders[key];
+      applied.push({ key, label: ADDER_LABELS[key], amount: roundTo(base * PRICES.trimAdders[key]) });
+    }
+  }
+  const work = Math.max(PRICES.trimMinimum, roundTo(base * factor));
+  return { ok: true, service: "trimming", size, base, adders: applied, work, stumpPrice: 0, includeStump: false, total: work };
 }
 
 module.exports = { PRICES, priceEstimate };

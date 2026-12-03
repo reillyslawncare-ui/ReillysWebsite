@@ -279,3 +279,15 @@ section.alt figcaption { color: var(--muted); }
 .cta-arrow { display: inline-block; font-size: 1.15rem; animation: cta-point 1.1s ease-in-out infinite; }
 @keyframes cta-point { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .cta-arrow { animation: none; } }
+
+/* Home page: instant trimming price, under the removal hero */
+.trim-est { background: linear-gradient(160deg, #3d3020 0%, #5a4630 100%); color: #fff; padding: 44px 0; }
+.trim-est-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.trim-est h2 { color: #fff; font-size: clamp(1.6rem, 3.6vw, 2.3rem); margin: 10px 0 8px; }
+.trim-est .lead { margin: 0; opacity: .95; }
+.trim-est-cta { text-align: center; }
+.trim-est .hero-trust { margin: 6px 0 0; }
+@media (max-width: 800px) {
+  .trim-est { padding: 34px 0; }
+  .trim-est-grid { grid-template-columns: 1fr; gap: 18px; }
+}

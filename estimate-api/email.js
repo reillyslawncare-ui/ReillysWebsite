@@ -23,7 +23,9 @@ const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
 
 function rows(price) {
-  const r = [["Tree removal", price.removal]];
+  const r = price.service === "trimming"
+    ? [["Tree trimming and cleanup", price.work]]
+    : [["Tree removal", price.removal]];
   if (price.includeStump) r.push(["Stump grinding", price.stumpPrice]);
   return r;
 }

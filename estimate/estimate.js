@@ -1,4 +1,4 @@
-// Instant tree removal estimate — talks to the estimate API on Render.
+// Instant tree removal and tree trimming estimates — talks to the estimate API on Render.
 {
   const root = document.getElementById("est");
   const API = root.dataset.api.replace(/\/$/, "") + "/api/estimate";
@@ -7,6 +7,29 @@
   const err = $("estErr"), wait = $("estWait"), result = $("estResult"), book = $("bookForm"), go = $("estGo");
   const MAX = 3, EDGE = 1280;
   let photos = []; // { blob, dataUrl }
+
+  // Which job the customer wants priced: "removal" or "trimming".
+  const svcInputs = [...form.querySelectorAll('input[name="estService"]')];
+  const service = () => (svcInputs.find((i) => i.checked) || {}).value === "trimming" ? "trimming" : "removal";
+  const NOTES_HINT = {
+    removal: "e.g. Leaning toward the house, in the fenced backyard, power line runs through it",
+    trimming: "e.g. Limbs over the roof, dead branches up top, raise the low limbs over the driveway",
+  };
+  function applyService() {
+    const trim = service() === "trimming";
+    const stumpRow = $("estStump") && $("estStump").closest("label");
+    if (stumpRow) stumpRow.hidden = trim;
+    $("estNotes").placeholder = NOTES_HINT[service()];
+    go.textContent = trim ? "Get My Instant Trimming Estimate" : "Get My Instant Estimate";
+  }
+  function setService(s) {
+    svcInputs.forEach((i) => (i.checked = i.value === (s === "trimming" ? "trimming" : "removal")));
+    applyService();
+  }
+  svcInputs.forEach((i) => i.addEventListener("change", applyService));
+  window.setEstService = setService; // used by the home page upload buttons
+  if (/[?&]service=trimming\b/.test(location.search) || location.hash === "#trimming") setService("trimming");
+  else applyService();
 
   const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -60,32 +83,37 @@
       t.trunk_diameter_in && `Trunk about ${Math.round(t.trunk_diameter_in)}&Prime; wide`,
       t.species_guess && t.species_guess !== "unknown" && `Looks like ${esc(t.species_guess)}`,
     ].filter(Boolean);
+    const trim = p.service === "trimming";
+    const work = p.work ?? p.removal;
     const rows = [
-      [`Tree removal (${p.size} tree)`, p.base],
+      [`${trim ? "Tree trimming" : "Tree removal"} (${p.size} tree)`, p.base],
       ...p.adders.map((a) => [a.label, a.amount]),
     ];
-    const removalAdj = p.removal - rows.reduce((s, r) => s + r[1], 0);
-    if (removalAdj > 0) rows.push(["Minimum job", removalAdj]);
+    // Each line is rounded to the nearest $25, so true up the lines to match the total.
+    const diff = work - rows.reduce((s, r) => s + r[1], 0);
+    if (diff !== 0 && rows.length > 1) rows[rows.length - 1][1] += diff;
+    else if (diff > 0) rows.push(["Minimum job", diff]);
     if (p.includeStump) rows.push(["Stump grinding", p.stumpPrice]);
 
     result.innerHTML = `
       <p class="price-label">Your estimated price</p>
       <p class="price">${money(p.total)}</p>
-      <p class="price-sub">${p.includeStump ? "Tree removal, cleanup and stump grinding" : "Tree removal and cleanup"}</p>
+      <p class="price-sub">${trim ? "Tree trimming, cleanup and haul-away" : p.includeStump ? "Tree removal, cleanup and stump grinding" : "Tree removal and cleanup"}</p>
       ${t.summary ? `<p>${esc(t.summary)}</p>` : ""}
       ${facts.length ? `<ul class="tree-facts">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
       <table class="breakdown"><tbody>
         ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${money(r[1])}</td></tr>`).join("")}
         <tr class="total"><td>Estimated total</td><td>${money(p.total)}</td></tr>
       </tbody></table>
-      ${!p.includeStump ? `<p>Add stump grinding for about ${money(p.stumpPrice)}.</p>` : ""}
+      ${!trim && !p.includeStump ? `<p>Add stump grinding for about ${money(p.stumpPrice)}.</p>` : ""}
+      ${trim ? `<p>Price is for a standard trim of one tree: dead and broken limbs out, limbs cleared off the roof and lines, and the canopy thinned or raised.</p>` : ""}
       <p class="note">This is an estimate from your photos. We confirm the final price before any work starts, and we'll always tell you first if the job is different from what the photo showed.</p>
       <div class="est-actions">
         <a class="btn" href="#bookForm">Approve &amp; pick a date</a>
         <a class="btn outline" href="tel:+16158012496">Call (615) 801-2496</a>
       </div>
       <p style="margin-top:14px"><button type="button" class="linkbtn" id="estAgain">Try different photos</button></p>`;
-    return `${money(p.total)} (${p.size} tree${p.adders.length ? ", " + p.adders.map((a) => a.label.toLowerCase()).join(", ") : ""}${p.includeStump ? ", with stump grinding" : ""})`;
+    return `${trim ? "TRIMMING" : "REMOVAL"} ${money(p.total)} (${p.size} tree${p.adders.length ? ", " + p.adders.map((a) => a.label.toLowerCase()).join(", ") : ""}${p.includeStump ? ", with stump grinding" : ""})`;
   }
 
   function renderNoPrice(reason, tree) {
@@ -103,7 +131,7 @@
         <a class="btn outline" href="tel:+16158012496">Call (615) 801-2496</a>
       </div>
       <p style="margin-top:14px"><button type="button" class="linkbtn" id="estAgain">Try different photos</button></p>`;
-    return "No instant price: " + reason;
+    return `No instant price (${service()}): ` + reason;
   }
 
   const contact = () => ({
@@ -123,6 +151,7 @@
       body: JSON.stringify({
         _subject: "New instant quote lead - website", _template: "table",
         name: c.name, phone: c.phone, email: c.email || "(none)", address: c.address,
+        service: service() === "trimming" ? "Tree trimming" : "Tree removal",
         instant_estimate: summary, customer_notes: $("estNotes").value || "(none)",
         status: "Saw the price, has NOT approved yet",
       }),
@@ -193,7 +222,7 @@
       const res = await fetch(API, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ photos: photos.map((p) => p.dataUrl), notes: $("estNotes").value, stump: $("estStump").checked, contact: contact() }),
+        body: JSON.stringify({ photos: photos.map((p) => p.dataUrl), notes: $("estNotes").value, stump: service() === "removal" && $("estStump").checked, service: service(), contact: contact() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {

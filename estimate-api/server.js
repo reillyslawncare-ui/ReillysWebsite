@@ -39,9 +39,14 @@ function limited(ip) {
   return false;
 }
 
-const PROMPT = `You are helping a tree service in Nashville, Tennessee give a rough price for removing one tree from a customer's photos.
+const WORK = {
+  removal: { doing: "removing one tree", wants: "wants removed" },
+  trimming: { doing: "trimming one tree", wants: "wants trimmed" },
+};
 
-Look at the photo(s) and estimate the tree that the customer most likely wants removed (the most prominent tree). Use anything in the frame for scale: a one-story house wall is about 10-12 ft to the gutter, a two-story house about 20-25 ft, a door about 7 ft, a person about 5.5-6 ft, a car about 5 ft tall, a privacy fence about 6 ft.
+const prompt = (service) => `You are helping a tree service in Nashville, Tennessee give a rough price for ${WORK[service].doing} from a customer's photos.
+
+Look at the photo(s) and estimate the tree that the customer most likely ${WORK[service].wants} (the most prominent tree). Use anything in the frame for scale: a one-story house wall is about 10-12 ft to the gutter, a two-story house about 20-25 ft, a door about 7 ft, a person about 5.5-6 ft, a car about 5 ft tall, a privacy fence about 6 ft.
 
 The customer's notes may mention power lines, access or condition; use them for those facts only. Base the height and trunk size on what you can see in the photos, not on numbers the customer states.
 
@@ -52,22 +57,22 @@ Answer by calling the report_tree tool with these fields:
   "height_range_ft": [number, number],
   "trunk_diameter_in": number,       // diameter at chest height, in inches
   "species_guess": string,           // e.g. "oak", "maple", "pine", "unknown"
-  "near_structure": boolean,         // could hit a house, garage, shed, deck or fence if it fell
+  "near_structure": boolean,         // ${service === "trimming" ? "limbs hang over or touch a house, garage, shed, deck or fence" : "could hit a house, garage, shed, deck or fence if it fell"}
   "power_lines": boolean,            // limbs touching or near overhead wires
   "limited_access": boolean,         // appears to be in a backyard or fenced area with no room for a truck
-  "dead_or_hazard": boolean,         // dead, mostly bare, cracked, rotten, or leaning noticeably
+  "dead_or_hazard": boolean,         // ${service === "trimming" ? "many dead, broken or hanging limbs" : "dead, mostly bare, cracked, rotten, or leaning noticeably"}
   "confidence": "high" | "medium" | "low",  // low if the photo is too close, dark, blurry or has nothing for scale
   "summary": string                  // one friendly sentence describing what you see, for the customer
 }`;
 
-async function analyze(photos, notes) {
+async function analyze(photos, notes, service) {
   const content = [];
   for (const p of photos) {
     const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/.exec(p);
     if (!m) throw new Error("bad_photo");
     content.push({ type: "image", source: { type: "base64", media_type: m[1], data: m[3] } });
   }
-  content.push({ type: "text", text: PROMPT + (notes ? `\n\nCustomer notes: """${notes.slice(0, 500)}"""` : "") });
+  content.push({ type: "text", text: prompt(service) + (notes ? `\n\nCustomer notes: """${notes.slice(0, 500)}"""` : "") });
 
   const res = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
@@ -104,7 +109,7 @@ async function analyze(photos, notes) {
 // Forces the AI to answer in a fixed shape so the reply can always be read.
 const TREE_TOOL = {
   name: "report_tree",
-  description: "Report the measurements of the tree the customer wants removed.",
+  description: "Report the measurements of the tree the customer wants removed or trimmed.",
   input_schema: {
     type: "object",
     properties: {
@@ -176,8 +181,9 @@ const server = http.createServer(async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: "not_configured" }, origin);
 
   try {
-    const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "");
-    const price = priceEstimate(ai, { stump: !!input.stump });
+    const service = input.service === "trimming" ? "trimming" : "removal";
+    const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "", service);
+    const price = priceEstimate(ai, { stump: !!input.stump, service });
     // Email the customer their estimate (with a copy to the owner), and/or put it in QuickBooks
     // if that's connected. Neither ever blocks the customer from seeing their price.
     const c = input.contact && typeof input.contact === "object" ? input.contact : null;
@@ -187,7 +193,7 @@ const server = http.createServer(async (req, res) => {
       if (contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.email)) contact.email = "";
       const notes = typeof input.notes === "string" ? input.notes.slice(0, 500) : "";
       if (contact.name) {
-        if (qbo.configured()) {
+        if (qbo.configured() && service === "removal") { // QuickBooks drafts are set up for removal only
           qbo.createDraftEstimate(contact, ai, price, notes).catch((e) => console.error("qbo: draft estimate failed", e.message));
         }
         if (mailer.configured()) {
@@ -195,7 +201,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
     }
-    console.log("estimate", JSON.stringify({ h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));
+    console.log("estimate", JSON.stringify({ service, h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));
     return send(res, 200, {
       ok: true,
       tree: {
