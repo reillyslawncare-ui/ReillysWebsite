@@ -32,6 +32,7 @@ input,textarea{display:block;width:100%;margin-top:5px;padding:13px 12px;border:
 textarea{min-height:76px;resize:vertical}
 input:focus,textarea:focus,button:focus-visible,.job:focus-visible{outline:3px solid #e7b27d;outline-offset:1px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 18px;border-radius:10px;border:0;font:inherit;font-weight:700;background:var(--bark);color:#fff;cursor:pointer}
+a.btn{text-decoration:none}
 .btn:active{background:var(--bark-d)}
 .btn.green{background:var(--leaf)}
 .btn.line{background:#fff;color:var(--pine);border:1.5px solid var(--moss)}
@@ -177,12 +178,13 @@ const count = j => STAGES.map(([k]) => j.photos[k].length);
 const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
 
 // Owner only: switch between the crew's jobs and the private estimate tracker.
-const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button></div>`;
+const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button></div>`;
 const wireTabs = () => app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; showList(); });
 
 function showList() {
   openId = null;
   if (me.role === 'owner' && tab === 'est') return showEstimates();
+  if (me.role === 'owner' && tab === 'wo') return showWorkOrders();
   const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
   const shown = jobs.filter(j => filter === 'all' || j.status === filter);
   app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
@@ -275,6 +277,22 @@ function showEst(id) {
   if ($('del')) $('del').onclick = async () => { if (!confirm('Delete this estimate? This cannot be undone.')) return;
     try { await call('/estimates/' + id, { method: 'DELETE' }); showEstimates('Estimate deleted.'); } catch (err) { $('e').textContent = say(err.message); } };
   scrollTo(0, 0);
+}
+
+// ---- Work orders (owner only): open AMH vendor work orders, copied in from the AMH portal ----
+async function showWorkOrders() {
+  app.innerHTML = `${ownerTabs()}<p class="mute">Loading work orders…</p>`; wireTabs();
+  let d; try { d = await call('/workorders'); } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
+  if (tab !== 'wo' || !me) return;
+  const o = d.orders, n = re => o.filter(x => re.test(x.status)).length;
+  const cls = x => /progress/i.test(x.status) ? 'review' : /^scheduled/i.test(x.status) ? 'approved' : 'open';
+  const stamp = d.updated ? new Date(d.updated).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '';
+  app.innerHTML = `${ownerTabs()}<h1>Work orders</h1><p class="mute">Your open American Homes 4 Rent work orders. Only you can see this. ${stamp ? 'Copied from the AMH portal ' + esc(stamp) + '.' : ''} This is a copy, so the AMH portal is always the latest word.</p>
+  <div class="tiles"><div class="tile"><b>${o.length}</b><span>Open work orders</span></div><div class="tile"><b>${n(/unscheduled/i)}</b><span>Need scheduling</span></div><div class="tile"><b>${n(/^scheduled/i)}</b><span>Scheduled</span></div><div class="tile"><b>${n(/progress/i)}</b><span>In progress</span></div></div>
+  ${o.length ? o.map(x => `<div class="job ${cls(x)}" style="cursor:default"><span class="amt">#${esc(x.number)}</span><b>${esc(x.address || 'No address')}</b><small>${esc(x.city)}</small><br><small>${[x.category, x.occupancy, x.issues ? x.issues + ' issue' + (x.issues === '1' ? '' : 's') : '', x.tech ? 'Tech: ' + x.tech : 'No tech assigned', x.scheduled ? 'Scheduled ' + x.scheduled : ''].filter(Boolean).map(esc).join(' · ')}</small><br><span class="tag ${cls(x)}">${esc(x.status)}</span>${x.subStatus ? `<span class="tag">${esc(x.subStatus)}</span>` : ''}${x.priority ? `<span class="tag">Priority ${esc(x.priority)}</span>` : ''}${x.address ? `<br><a href="https://maps.apple.com/?q=${encodeURIComponent(x.address + ', ' + x.city)}" style="display:inline-block;margin-top:8px;font-weight:700;color:var(--pine)">Directions</a>` : ''}</div>`).join('')
+   : '<div class="card"><p class="mute" style="margin:0">No open work orders have been copied in yet.</p></div>'}
+  <div class="bar"><a class="btn" href="https://www.amh.com/my-amh/vendor-admin-orders?tabId=AllOpen" target="_blank" rel="noopener">Open AMH portal</a></div>`;
+  wireTabs();
 }
 
 function showNew() {

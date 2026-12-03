@@ -36,6 +36,8 @@ const TEMPORARY = DIR !== WANTED_DIR;
 const AUTH_FILE = path.join(DIR, "auth.json");
 const JOBS_FILE = path.join(DIR, "jobs.json");
 const EST_FILE = path.join(DIR, "estimates.json");
+const WO_FILE = path.join(DIR, "workorders.json");
+const IMPORT_TOKEN = (process.env.CREW_IMPORT_TOKEN || "").trim();
 const EST_STATUS = ["new", "sent", "won", "lost"];
 const PHOTO_DIR = path.join(DIR, "photos");
 const STAGES = ["before", "during", "after"];
@@ -195,6 +197,23 @@ async function handle(req, res, origin, send, notify, extras) {
     return send(res, 200, { ok: true, role, name, token }, origin), true;
   }
 
+  // Work-order snapshot pushed in from outside (AMH vendor portal). Needs the import token; it can
+  // only replace the stored list, never read anything back.
+  if (req.method === "POST" && p === "/crew/import/workorders") {
+    if (tooMany(ip)) return send(res, 429, { error: "slow_down" }, origin), true;
+    const t = str(req.headers["x-import-token"], 200);
+    if (!IMPORT_TOKEN || !same(hash(t, "t"), hash(IMPORT_TOKEN, "t"))) return send(res, 403, { error: "forbidden" }, origin), true;
+    const b = await readBody(req, 200_000);
+    if (!b || !Array.isArray(b.orders)) return send(res, 400, { error: "bad_request" }, origin), true;
+    const orders = b.orders.slice(0, 300).map((o) => ({
+      number: str(o.number, 30), status: str(o.status, 40), subStatus: str(o.subStatus, 60), priority: str(o.priority, 30),
+      address: str(o.address, 200), city: str(o.city, 100), issues: str(String(o.issues ?? ""), 10), category: str(o.category, 60),
+      occupancy: str(o.occupancy, 30), tech: str(o.tech, 60), scheduled: str(o.scheduled, 40),
+    })).filter((o) => o.number);
+    try { writeJson(WO_FILE, { source: str(b.source, 60) || "AMH", updated: Date.now(), orders }); } catch { return send(res, 500, { error: "save_failed" }, origin), true; }
+    return send(res, 200, { ok: true, count: orders.length }, origin), true;
+  }
+
   // Everything below needs a signed-in session.
   const me = verify((req.headers.authorization || "").replace(/^Bearer /, ""));
   if (!me) return send(res, 401, { error: "sign_in" }, origin), true;
@@ -221,6 +240,14 @@ async function handle(req, res, origin, send, notify, extras) {
       try { money = await extras.receivables(); } catch (e) { console.error("crew: quickbooks read failed", e.message); money = { connected: true, error: true }; }
     }
     return send(res, 200, { ok: true, crew: crewStats, money }, origin), true;
+  }
+
+  // Owner-only: open vendor work orders (a snapshot copied from the AMH vendor portal).
+  if (req.method === "GET" && p === "/crew/workorders") {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    let wo = { updated: 0, orders: [] };
+    try { wo = JSON.parse(fs.readFileSync(WO_FILE, "utf8")); } catch { /* none yet */ }
+    return send(res, 200, { ok: true, source: wo.source || "AMH", updated: wo.updated || 0, orders: Array.isArray(wo.orders) ? wo.orders : [] }, origin), true;
   }
 
   // Owner-only estimate tracker. Techs signed in with the crew passcode can never reach this.
