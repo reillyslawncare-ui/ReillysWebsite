@@ -61,8 +61,30 @@ function saveToken(t) {
   }
 }
 
+// Intuit's discovery document lists the current sign-in and token addresses. Use it, and fall
+// back to the well-known addresses above if it can't be reached.
+const DISCOVERY_URL = ENV === "production"
+  ? "https://developer.api.intuit.com/.well-known/openid_configuration"
+  : "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration";
+let endpoints = null, endpointsAt = 0;
+async function discover() {
+  if (endpoints && Date.now() - endpointsAt < 86400_000) return endpoints;
+  try {
+    const res = await fetch(DISCOVERY_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    const d = await res.json();
+    const ok = (u) => typeof u === "string" && /^https:\/\/[a-z0-9.-]+\.intuit\.com\//.test(u);
+    if (ok(d.authorization_endpoint) && ok(d.token_endpoint)) {
+      endpoints = { auth: d.authorization_endpoint, token: d.token_endpoint }; endpointsAt = Date.now();
+      return endpoints;
+    }
+  } catch (e) { console.error("qbo: discovery document not available, using defaults:", e.message); }
+  return endpoints || { auth: AUTH_URL, token: TOKEN_URL };
+}
+// Intuit support asks for this id when troubleshooting, so keep it in the logs.
+const tid = (res) => res.headers.get("intuit_tid") || "";
+
 async function tokenRequest(params) {
-  const res = await fetch(TOKEN_URL, {
+  const res = await fetch((await discover()).token, {
     method: "POST",
     headers: {
       authorization: "Basic " + Buffer.from(CLIENT_ID + ":" + CLIENT_SECRET).toString("base64"),
@@ -72,7 +94,10 @@ async function tokenRequest(params) {
     body: new URLSearchParams(params).toString(),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) throw new Error("qbo_token_" + (data.error || res.status));
+  if (!res.ok || !data.access_token) {
+    console.error("qbo: token request failed", res.status, "intuit_tid=" + tid(res));
+    throw new Error("qbo_token_" + (data.error || res.status));
+  }
   return data;
 }
 
@@ -108,6 +133,7 @@ async function api(method, pathAndQuery, body) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    console.error("qbo: api call failed", method, pathAndQuery.split("?")[0], res.status, "intuit_tid=" + tid(res));
     const f = data.Fault && data.Fault.Error && data.Fault.Error[0];
     throw new Error("qbo_api_" + res.status + (f ? ": " + f.Message + " " + (f.Detail || "") : ""));
   }
@@ -278,7 +304,7 @@ async function handle(req, res) {
     if (!configured()) { page(res, 503, "Not set up", "<p>QuickBooks keys are not set in Render yet.</p>"); return true; }
     const state = crypto.randomBytes(24).toString("hex");
     states.set(state, Date.now() + 15 * 60_000);
-    const to = AUTH_URL + "?" + new URLSearchParams({
+    const to = (await discover()).auth + "?" + new URLSearchParams({
       client_id: CLIENT_ID, response_type: "code", scope: SCOPE, redirect_uri: REDIRECT_URI, state,
     });
     res.writeHead(302, { location: to, "cache-control": "no-store" });
