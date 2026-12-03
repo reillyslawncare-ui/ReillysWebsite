@@ -3,8 +3,8 @@
 // Base prices are typical (average) Nashville-area market prices, averaging published
 // Nashville cost data: small trees about $380–$450, medium about $745–$1,000,
 // large about $2,130–$2,200, stump grinding about $225–$250.
-// Trimming prices average published Nashville and national cost data by tree height:
-// small trees about $150–$450, medium about $390–$600, large about $800–$1,150.
+// Trimming prices are set at the HIGH end of published cost ranges by tree height:
+// small trees top out about $415–$500, medium about $790–$900, large about $1,800.
 
 const PRICES = {
   removal: {
@@ -33,9 +33,9 @@ const PRICES = {
 
   // ---- Tree trimming (price per tree, includes cleanup and haul-away) ----
   trimming: {
-    small: 275,   // under 30 ft
-    medium: 525,  // 30–60 ft
-    large: 1000,  // 60–80 ft
+    small: 450,   // under 30 ft
+    medium: 850,  // 30–60 ft
+    large: 1800,  // 60–80 ft
   },
   // Extra charge for trimming as a share of the base price (0.20 = +20%).
   trimAdders: {
