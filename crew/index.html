@@ -63,6 +63,15 @@ input:focus,textarea:focus,button:focus-visible,.job:focus-visible{outline:3px s
 .ph button.open{position:absolute;inset:0;border:0;background:none;padding:0}
 .add{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border:1.5px dashed var(--moss);border-radius:10px;color:var(--pine);font-weight:700;background:#fbfaf5;cursor:pointer}
 .add input{display:none}
+.tabs{display:flex;gap:6px;background:#e9e4d6;border-radius:12px;padding:5px;margin:0 0 16px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:9px;background:none;font:inherit;font-weight:700;color:var(--pine)}
+.tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.job.new{border-left-color:var(--bark)}.job.sent{border-left-color:#9a917e}.job.won{border-left-color:var(--ok)}.job.lost{border-left-color:var(--red)}
+.job .amt{float:right;font-weight:800;font-size:1.05rem;color:var(--pine)}
+.tag.new{background:#f8e3cd;color:#8a4a12}.tag.won{background:#d9ecdc;color:var(--ok)}.tag.lost{background:#f8dcd5;color:var(--red)}.tag.due{background:#f8dcd5;color:var(--red)}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:5px 0 12px}
+.pick button{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:600;color:var(--ink)}
+.pick button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
 @media(min-width:560px){.tiles{grid-template-columns:repeat(4,1fr)}}
 .tile{background:#f6f3ea;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -96,7 +105,7 @@ const $ = id => document.getElementById(id);
 const app = $('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
-let token = store.get('crewToken'), me = null, jobs = [], filter = 'all', openId = null, persistent = true;
+let token = store.get('crewToken'), me = null, jobs = [], filter = 'all', openId = null, persistent = true, tab = 'jobs', ests = [], efilter = 'active';
 const blobs = new Map();
 const STAGES = [['before','Before','Before any work starts'],['during','During','Progress while the job is under way'],['after','After','Finished work and cleanup']];
 const LABEL = { open:'In progress', review:'Needs review', flagged:'Flagged: fix needed', approved:'Approved' };
@@ -117,7 +126,7 @@ async function call(path, opts = {}) {
   if (!res.ok) throw new Error(data.error || 'server');
   return data;
 }
-function signOut(render = true) { token = null; me = null; store.set('crewToken', null); $('outBtn').hidden = true; $('who').textContent = "Reilly's Tree Service"; if (render) showLogin(); }
+function signOut(render = true) { token = null; me = null; ests = []; tab = 'jobs'; store.set('crewToken', null); $('outBtn').hidden = true; $('who').textContent = "Reilly's Tree Service"; if (render) showLogin(); }
 $('outBtn').onclick = () => signOut();
 
 async function start() {
@@ -167,12 +176,17 @@ async function refresh() { const r = await call('/jobs'); jobs = r.jobs; me = r.
 const count = j => STAGES.map(([k]) => j.photos[k].length);
 const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
 
+// Owner only: switch between the crew's jobs and the private estimate tracker.
+const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button></div>`;
+const wireTabs = () => app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; showList(); });
+
 function showList() {
   openId = null;
+  if (me.role === 'owner' && tab === 'est') return showEstimates();
   const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
   const shown = jobs.filter(j => filter === 'all' || j.status === filter);
   app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
-  ${me.role === 'owner' ? '<div id="dash"></div>' : ''}
+  ${ownerTabs()}${me.role === 'owner' ? '<div id="dash"></div>' : ''}
   <h1>${me.role === 'owner' ? 'Jobs to review' : 'Jobs'}</h1>
   <div class="chips" role="group" aria-label="Filter jobs">${tabs.map(([k,l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}${k !== 'all' ? ' (' + jobs.filter(j => j.status === k).length + ')' : ''}</button>`).join('')}</div>
   ${shown.length ? shown.map(j => { const [b,d,a] = count(j); return `<button class="job ${j.status}" data-id="${j.id}"><b>${esc(j.customer)}</b><small>${esc(j.address || 'No address')} · ${esc(j.tech)} · ${when(j.created)}</small><br><span class="tag ${j.status}">${LABEL[j.status]}</span><span class="tag">${b} before · ${d} during · ${a} after</span></button>`; }).join('')
@@ -181,6 +195,7 @@ function showList() {
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; showList(); });
   app.querySelectorAll('.job').forEach(b => b.onclick = () => showJob(b.dataset.id));
   $('newBtn').onclick = showNew;
+  wireTabs();
   if (me.role === 'owner') loadDash();
 }
 
@@ -200,6 +215,66 @@ async function loadDash() {
    ${c.techs.length ? `<ul class="rows">${c.techs.map(t => `<li><span>${esc(t.name)}<small>${t.total} job${t.total === 1 ? '' : 's'} in all${t.flagged ? ' · ' + t.flagged + ' flagged' : ''}</small></span><span>${t.week} this week</span></li>`).join('')}</ul>` : ''}
   </div>
   <div class="card"><h2>What customers owe you (QuickBooks)</h2>${money}</div>`;
+}
+
+// ---- Estimates (owner only; the server refuses these for the crew passcode) ----
+const ELABEL = { new:'To send', sent:'Waiting on customer', won:'Won', lost:'Lost' };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const due = e => e.followUp && e.followUp <= today() && (e.status === 'new' || e.status === 'sent');
+const nice = d => { const [y, m, dd] = d.split('-'); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month:'short', day:'numeric' }); };
+async function showEstimates(msg) {
+  app.innerHTML = `${ownerTabs()}<p class="mute">Loading estimates…</p>`; wireTabs();
+  try { ests = (await call('/estimates')).estimates; } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
+  if (tab !== 'est' || !me) return;
+  const open = ests.filter(e => e.status === 'new' || e.status === 'sent');
+  const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+  const won = ests.filter(e => e.status === 'won' && (e.statusAt || e.updated || e.created) >= month.getTime());
+  const sum = a => a.reduce((t, e) => t + (e.amount || 0), 0);
+  const tabs = [['active','Open',open.length],['new','To send'],['sent','Waiting'],['due','Follow up today',ests.filter(due).length],['won','Won'],['lost','Lost'],['all','All',ests.length]];
+  const shown = ests.filter(e => efilter === 'all' ? true : efilter === 'active' ? open.includes(e) : efilter === 'due' ? due(e) : e.status === efilter);
+  app.innerHTML = `${ownerTabs()}<h1>Estimates</h1><p class="mute">Only you can see this. Your crew can't. Estimates from the website's instant estimate tool show up here on their own.</p>
+  ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
+  <div class="tiles"><div class="tile"><b>${open.length}</b><span>Open estimates</span></div><div class="tile"><b>${usd(sum(open))}</b><span>Open value</span></div><div class="tile"><b>${usd(sum(won))}</b><span>Won this month</span></div><div class="tile"><b>${ests.filter(due).length}</b><span>Follow up today</span></div></div>
+  <div class="chips" role="group" aria-label="Filter estimates">${tabs.map(([k,l,n]) => `<button data-f="${k}" aria-pressed="${efilter === k}">${l} (${n ?? ests.filter(e => e.status === k).length})</button>`).join('')}</div>
+  ${shown.length ? shown.map(e => `<button class="job ${e.status}" data-id="${e.id}"><span class="amt">${e.amount ? usd(e.amount) : 'No price'}</span><b>${esc(e.customer)}</b><small>${esc(e.job || 'No job details')}${e.address ? ' · ' + esc(e.address) : ''} · ${when(e.created)}</small><br><span class="tag ${e.status}">${ELABEL[e.status]}</span>${e.source === 'website' ? '<span class="tag">From website</span>' : ''}${e.followUp && (e.status === 'new' || e.status === 'sent') ? `<span class="tag ${due(e) ? 'due' : ''}">Follow up ${nice(e.followUp)}</span>` : ''}</button>`).join('')
+   : `<div class="card"><p class="mute" style="margin:0">${ests.length ? 'No estimates in this list.' : 'No estimates yet. Tap <b>New estimate</b> to add one.'}</p></div>`}
+  <div class="bar"><button class="btn" id="newEst">+ New estimate</button></div>`;
+  wireTabs();
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { efilter = b.dataset.f; showEstimates(); });
+  app.querySelectorAll('.job').forEach(b => b.onclick = () => showEst(b.dataset.id));
+  $('newEst').onclick = () => showEst(null);
+}
+function showEst(id) {
+  const e = id ? ests.find(x => x.id === id) : { status: 'new' };
+  if (!e) return showEstimates();
+  let status = e.status;
+  const tel = (e.phone || '').replace(/[^\d+]/g, '');
+  app.innerHTML = `<p><button class="btn line" id="back">← All estimates</button></p>
+  <h1>${id ? esc(e.customer) : 'New estimate'}</h1>
+  ${id ? `<p class="mute">Added ${when(e.created)}${e.source === 'website' ? ' from the website estimate tool' : ''}</p>` : ''}
+  ${tel ? `<div class="row" style="margin-bottom:14px"><a class="btn green" href="tel:${esc(tel)}">Call</a><a class="btn line" href="sms:${esc(tel)}">Text</a></div>` : ''}
+  <form class="card" id="f">
+   <label>Customer name<input id="ec" required autocomplete="off" value="${esc(e.customer)}"></label>
+   <label>Phone<input id="ep" type="tel" autocomplete="off" value="${esc(e.phone)}"></label>
+   <label>Job address<input id="ea" autocomplete="off" value="${esc(e.address)}"></label>
+   <label>What the job is<textarea id="ej" placeholder="Remove 2 oaks, grind stumps, haul off">${esc(e.job)}</textarea></label>
+   <label>Price you quoted ($)<input id="em" inputmode="decimal" autocomplete="off" value="${e.amount ? esc(e.amount) : ''}"></label>
+   <label style="margin-bottom:0">Where it stands</label>
+   <div class="pick" role="group" aria-label="Where it stands">${Object.entries(ELABEL).map(([k,l]) => `<button type="button" data-s="${k}" aria-pressed="${status === k}">${l}</button>`).join('')}</div>
+   <label>Follow up on (optional)<input id="ef" type="date" value="${esc(e.followUp)}"></label>
+   <label>Notes<textarea id="en">${esc(e.notes)}</textarea></label>
+   <p class="err" id="e" role="alert"></p>
+   <div class="row"><button class="btn">Save</button><button class="btn line" type="button" id="cancel">Cancel</button></div>
+  </form>
+  ${id ? '<p><button class="btn red" id="del">Delete this estimate</button></p>' : ''}`;
+  $('back').onclick = $('cancel').onclick = () => showEstimates();
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { status = b.dataset.s; app.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('f').onsubmit = async ev => { ev.preventDefault();
+    const body = { customer: $('ec').value, phone: $('ep').value, address: $('ea').value, job: $('ej').value, amount: $('em').value, followUp: $('ef').value, notes: $('en').value, status };
+    try { await call('/estimates' + (id ? '/' + id : ''), { body }); showEstimates('Saved.'); } catch (err) { $('e').textContent = say(err.message); } };
+  if ($('del')) $('del').onclick = async () => { if (!confirm('Delete this estimate? This cannot be undone.')) return;
+    try { await call('/estimates/' + id, { method: 'DELETE' }); showEstimates('Estimate deleted.'); } catch (err) { $('e').textContent = say(err.message); } };
+  scrollTo(0, 0);
 }
 
 function showNew() {

@@ -200,18 +200,26 @@ const server = http.createServer(async (req, res) => {
     // Email the customer their estimate (with a copy to the owner), and/or put it in QuickBooks
     // if that's connected. Neither ever blocks the customer from seeing their price.
     const c = input.contact && typeof input.contact === "object" ? input.contact : null;
-    if (c && price.ok && (qbo.configured() || mailer.configured())) {
+    if (c) {
       const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
       const contact = { name: str(c.name, 100), phone: str(c.phone, 30), email: str(c.email, 100), address: str(c.address, 300) };
       if (contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.email)) contact.email = "";
       const notes = typeof input.notes === "string" ? input.notes.slice(0, 500) : "";
-      if (contact.name) {
+      if (contact.name && price.ok) {
         if (qbo.configured() && service === "removal") { // QuickBooks drafts are set up for removal only
           qbo.createDraftEstimate(contact, ai, price, notes).catch((e) => console.error("qbo: draft estimate failed", e.message));
         }
         if (mailer.configured()) {
           mailer.sendEstimateEmail(contact, ai, price, notes).catch((e) => console.error("mail: send failed", e.message));
         }
+      }
+      // Keep a copy in the owner's private estimate list (crew app, owner side only).
+      if (contact.name) {
+        const what = (service === "trimming" ? "Tree trimming" : "Tree removal") + (price.ok && price.includeStump ? " + stump grinding" : "")
+          + (ai.height_ft ? `, about ${ai.height_ft} ft` : "") + (ai.species_guess ? ` ${ai.species_guess}` : "");
+        crew.logEstimate({ customer: contact.name, phone: contact.phone, email: contact.email, address: contact.address,
+          job: what, amount: price.ok ? price.total : 0, status: price.ok ? "sent" : "new",
+          notes: (price.ok ? "Website instant estimate. " : "Website could not price this one; needs a visit. ") + notes });
       }
     }
     console.log("estimate", JSON.stringify({ service, h: ai.height_ft, d: ai.trunk_diameter_in, conf: ai.confidence, total: price.total, reason: price.reason }));

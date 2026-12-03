@@ -35,6 +35,8 @@ const DIR = pickDir();
 const TEMPORARY = DIR !== WANTED_DIR;
 const AUTH_FILE = path.join(DIR, "auth.json");
 const JOBS_FILE = path.join(DIR, "jobs.json");
+const EST_FILE = path.join(DIR, "estimates.json");
+const EST_STATUS = ["new", "sent", "won", "lost"];
 const PHOTO_DIR = path.join(DIR, "photos");
 const STAGES = ["before", "during", "after"];
 const MAX_PHOTO_B64 = 4_000_000;      // ~3 MB image after the phone shrinks it
@@ -43,6 +45,7 @@ const SESSION_DAYS = 30;
 
 let auth = null;   // { salt, owner, crew, secret }
 let jobs = null;   // array
+let ests = null;   // array of estimates the owner is tracking (owner only)
 let saveError = "";
 
 function load() {
@@ -50,6 +53,8 @@ function load() {
   try { auth = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8")); } catch { auth = null; }
   try { jobs = JSON.parse(fs.readFileSync(JOBS_FILE, "utf8")); } catch { jobs = []; }
   if (!Array.isArray(jobs)) jobs = [];
+  try { ests = JSON.parse(fs.readFileSync(EST_FILE, "utf8")); } catch { ests = []; }
+  if (!Array.isArray(ests)) ests = [];
 }
 function writeJson(file, data) {
   try {
@@ -61,6 +66,7 @@ function writeJson(file, data) {
   } catch (e) { saveError = e.message; console.error("crew: save failed", e.message); throw e; }
 }
 const saveJobs = () => writeJson(JOBS_FILE, jobs);
+const saveEsts = () => writeJson(EST_FILE, ests);
 
 // True when the data folder sits on its own mounted disk (so it survives deploys).
 function persistent() {
@@ -115,6 +121,33 @@ async function readBody(req, max) {
     body += chunk;
   }
   try { return JSON.parse(body || "{}"); } catch { return undefined; }
+}
+
+const money = (v) => { const n = Math.round(Number(String(v ?? "").replace(/[$,\s]/g, "")) * 100) / 100; return Number.isFinite(n) && n >= 0 && n < 10_000_000 ? n : 0; };
+const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v, 10)) ? str(v, 10) : "");
+function fillEstimate(e, b) {
+  if ("customer" in b) e.customer = str(b.customer, 100) || e.customer;
+  if ("phone" in b) e.phone = str(b.phone, 30);
+  if ("email" in b) e.email = str(b.email, 100);
+  if ("address" in b) e.address = str(b.address, 300);
+  if ("job" in b) e.job = str(b.job, 500);
+  if ("notes" in b) e.notes = str(b.notes, 1000);
+  if ("amount" in b) e.amount = money(b.amount);
+  if ("followUp" in b) e.followUp = day(b.followUp);
+  if ("status" in b && EST_STATUS.includes(b.status) && b.status !== e.status) { e.status = b.status; e.statusAt = Date.now(); }
+  e.updated = Date.now();
+}
+// Called by the website's instant-estimate tool so every online estimate lands in the owner's list.
+function logEstimate(x) {
+  try {
+    load();
+    const e = { id: id(), created: Date.now(), source: "website", customer: "", phone: "", email: "", address: "", job: "", notes: "", amount: 0, followUp: "", status: "new", statusAt: Date.now() };
+    fillEstimate(e, x);
+    if (!e.customer) return;
+    ests.unshift(e);
+    if (ests.length > 2000) ests.length = 2000;
+    saveEsts();
+  } catch (err) { console.error("crew: could not log estimate", err.message); }
 }
 
 function view(job) {
@@ -188,6 +221,38 @@ async function handle(req, res, origin, send, notify, extras) {
       try { money = await extras.receivables(); } catch (e) { console.error("crew: quickbooks read failed", e.message); money = { connected: true, error: true }; }
     }
     return send(res, 200, { ok: true, crew: crewStats, money }, origin), true;
+  }
+
+  // Owner-only estimate tracker. Techs signed in with the crew passcode can never reach this.
+  if (p === "/crew/estimates" || p.startsWith("/crew/estimates/")) {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    const eid = p.split("/")[3] || "";
+    if (req.method === "GET" && !eid) return send(res, 200, { ok: true, estimates: ests }, origin), true;
+    if (req.method === "POST" && !eid) {
+      const b = await readBody(req, 8000);
+      if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
+      if (!str(b.customer, 100)) return send(res, 400, { error: "customer_needed" }, origin), true;
+      const e = { id: id(), created: Date.now(), source: "manual", customer: "", phone: "", email: "", address: "", job: "", notes: "", amount: 0, followUp: "", status: "new", statusAt: Date.now() };
+      fillEstimate(e, b);
+      ests.unshift(e);
+      try { saveEsts(); } catch { ests.shift(); return send(res, 500, { error: "save_failed" }, origin), true; }
+      return send(res, 200, { ok: true, estimate: e }, origin), true;
+    }
+    const e = ests.find((x) => x.id === eid);
+    if (!e) return send(res, 404, { error: "not_found" }, origin), true;
+    if (req.method === "POST") {
+      const b = await readBody(req, 8000);
+      if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
+      fillEstimate(e, b);
+      try { saveEsts(); } catch { return send(res, 500, { error: "save_failed" }, origin), true; }
+      return send(res, 200, { ok: true, estimate: e }, origin), true;
+    }
+    if (req.method === "DELETE") {
+      ests = ests.filter((x) => x.id !== eid);
+      try { saveEsts(); } catch { return send(res, 500, { error: "save_failed" }, origin), true; }
+      return send(res, 200, { ok: true }, origin), true;
+    }
+    return send(res, 404, { error: "not_found" }, origin), true;
   }
 
   if (req.method === "POST" && p === "/crew/jobs") {
@@ -285,4 +350,4 @@ async function handle(req, res, origin, send, notify, extras) {
   return send(res, 404, { error: "not_found" }, origin), true;
 }
 
-module.exports = { handle, enabled: () => !!SETUP_TOKEN };
+module.exports = { handle, logEstimate, enabled: () => !!SETUP_TOKEN };
