@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Crew Job Photos | Reilly's Tree Service</title>
+<meta name="theme-color" content="#2f3a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reilly's Crew">
+<link rel="manifest" href="/crew/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/images/logo/apple-touch-icon.png">
+<link rel="icon" href="/images/logo/favicon-32.png">
+<style>
+:root{--pine:#2f3a24;--leaf:#3d5a2a;--moss:#556b2f;--bark:#b8641e;--bark-d:#96501a;--paper:#f6f3ea;--card:#fff;--ink:#2b2620;--mute:#6d6456;--line:#ddd6c6;--red:#a3341f;--ok:#2f6b3a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--paper)}
+header{background:var(--pine);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:34px;height:34px;border-radius:7px}
+header b{font-size:1.05rem;letter-spacing:.01em}
+header span{display:block;font-size:.78rem;opacity:.8}
+header button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-size:.85rem}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.35rem;margin:6px 0 4px;color:var(--pine)}
+h2{font-size:1.05rem;margin:0 0 8px;color:var(--pine)}
+p{margin:0 0 12px}
+.mute{color:var(--mute);font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:.92rem;margin:0 0 12px}
+input,textarea{display:block;width:100%;margin-top:5px;padding:13px 12px;border:1px solid #bdb5a2;border-radius:9px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible,.job:focus-visible{outline:3px solid #e7b27d;outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 18px;border-radius:10px;border:0;font:inherit;font-weight:700;background:var(--bark);color:#fff;cursor:pointer}
+.btn:active{background:var(--bark-d)}
+.btn.green{background:var(--leaf)}
+.btn.line{background:#fff;color:var(--pine);border:1.5px solid var(--moss)}
+.btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin:0 0 8px}
+.note{background:#fff7e8;border:1px solid #e6c98f;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.92rem}
+.note.bad{background:#fdeeea;border-color:#e2a999}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+.chips button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:.9rem;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:700}
+.job{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--moss);border-radius:12px;padding:13px 14px;margin:0 0 10px;cursor:pointer}
+.job.review{border-left-color:var(--bark)}.job.flagged{border-left-color:var(--red)}.job.approved{border-left-color:var(--ok)}.job.open{border-left-color:#9a917e}
+.job b{display:block;font-size:1.02rem}
+.job small{color:var(--mute)}
+.tag{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:3px 8px;margin:6px 6px 0 0;background:#ece7da;color:#5a5244}
+.tag.review{background:#f8e3cd;color:#8a4a12}.tag.flagged{background:#f8dcd5;color:var(--red)}.tag.approved{background:#d9ecdc;color:var(--ok)}
+.stage{border-top:1px solid var(--line);padding:14px 0 4px}
+.stage:first-of-type{border-top:0;padding-top:0}
+.stage h3{margin:0 0 8px;font-size:1rem;display:flex;align-items:baseline;gap:8px}
+.stage h3 small{font-weight:500;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:0 0 10px}
+.ph{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#e8e3d6}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button.x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:17px;line-height:1}
+.ph button.open{position:absolute;inset:0;border:0;background:none;padding:0}
+.add{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border:1.5px dashed var(--moss);border-radius:10px;color:var(--pine);font-weight:700;background:#fbfaf5;cursor:pointer}
+.add input{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:4}
+.bar .btn{flex:1;max-width:360px}
+#box{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9}
+#box.on{display:flex}
+#box img{max-width:100%;max-height:100%}
+#box button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <img src="/images/logo/favicon-192.png" alt="">
+ <div><b>Crew Job Photos</b><span id="who">Reilly's Tree Service</span></div>
+ <button id="outBtn" hidden>Sign out</button>
+</header>
+<main id="app" aria-live="polite"><p class="mute">Loading…</p></main>
+<div id="box" role="dialog" aria-label="Photo"><button id="boxX" aria-label="Close photo">×</button><img id="boxImg" alt="Job photo"></div>
+<script>
+{
+const API = 'https://reillys-estimate-api.onrender.com/crew';
+const $ = id => document.getElementById(id);
+const app = $('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+let token = store.get('crewToken'), me = null, jobs = [], filter = 'all', openId = null, persistent = true;
+const blobs = new Map();
+const STAGES = [['before','Before','Before any work starts'],['during','During','Progress while the job is under way'],['after','After','Finished work and cleanup']];
+const LABEL = { open:'In progress', review:'Needs review', flagged:'Flagged: fix needed', approved:'Approved' };
+const MSG = { wrong_passcode:'That passcode is not right.', name_needed:'Please enter your name.', slow_down:'Too many tries. Wait 15 minutes and try again.',
+  sign_in:'Please sign in again.', locked:'This job has been sent in and can no longer be changed.', need_before_and_after:'Add at least one before photo and one after photo first.',
+  stage_full:'That section is full (20 photos).', too_big:'That photo is too large.', bad_photo:'That file could not be read as a photo.', note_needed:'Add a note saying what needs fixing.',
+  save_failed:'The server could not save that. Try again.', customer_needed:'Enter the customer name.', weak:'Owner passcode needs 8 or more characters, crew passcode 4 or more, and they must be different.',
+  bad_link:'This setup link is not valid.', already_set_up:'Setup was already finished. Sign in instead.', not_set_up:'The app has not been set up yet.' };
+const say = e => MSG[e] || 'Something went wrong. Check your signal and try again.';
+
+async function call(path, opts = {}) {
+  const headers = { ...(opts.body ? {'content-type':'application/json'} : {}), ...(token ? {authorization:'Bearer ' + token} : {}) };
+  let res;
+  try { res = await fetch(API + path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers, body: opts.body ? JSON.stringify(opts.body) : undefined }); }
+  catch { throw new Error('network'); }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.error === 'sign_in') { signOut(false); throw new Error('sign_in'); }
+  if (!res.ok) throw new Error(data.error || 'server');
+  return data;
+}
+function signOut(render = true) { token = null; me = null; store.set('crewToken', null); $('outBtn').hidden = true; $('who').textContent = "Reilly's Tree Service"; if (render) showLogin(); }
+$('outBtn').onclick = () => signOut();
+
+async function start() {
+  let st;
+  try { st = await call('/status'); } catch { app.innerHTML = '<div class="note bad">Can\'t reach the server. Check your signal, then pull down to refresh.</div>'; return; }
+  persistent = st.persistent;
+  const setupToken = new URLSearchParams(location.search).get('setup');
+  if (!st.enabled) { app.innerHTML = '<div class="note">The crew app is not turned on yet.</div>'; return; }
+  if (!st.setup) return setupToken ? showSetup(setupToken) : (app.innerHTML = '<div class="note">The crew app has not been set up yet. The owner needs to open the setup link first.</div>');
+  if (token) { try { await refresh(); return showList(); } catch (e) { if (e.message !== 'sign_in') { app.innerHTML = '<div class="note bad">' + say(e.message) + '</div>'; return; } } }
+  showLogin();
+}
+
+function showSetup(t) {
+  app.innerHTML = `<h1>Set up the crew app</h1>
+  <p class="mute">Choose two passcodes. Keep the owner one to yourself. Give the crew one to your techs.</p>
+  <form class="card" id="f">
+   <label>Owner passcode (8 or more characters)<input id="o" type="password" autocomplete="new-password" required minlength="8"></label>
+   <label>Crew passcode (4 or more characters)<input id="c" type="text" autocomplete="off" required minlength="4"></label>
+   <p class="err" id="e" role="alert"></p>
+   <button class="btn wide">Save passcodes</button>
+  </form>`;
+  $('f').onsubmit = async ev => { ev.preventDefault();
+    try { await call('/setup', { body: { token: t, ownerPass: $('o').value, crewPass: $('c').value } }); history.replaceState(null, '', '/crew/'); showLogin('Passcodes saved. Sign in with your owner passcode.'); }
+    catch (e) { $('e').textContent = say(e.message); } };
+}
+
+function showLogin(note) {
+  app.innerHTML = `<h1>Sign in</h1>
+  ${note ? `<div class="note">${esc(note)}</div>` : ''}
+  <form class="card" id="f">
+   <label>Your name<input id="n" autocomplete="name" value="${esc(store.get('crewName') || '')}"></label>
+   <label>Passcode<input id="p" type="password" autocomplete="current-password" required></label>
+   <p class="err" id="e" role="alert"></p>
+   <button class="btn wide">Sign in</button>
+  </form>
+  <p class="mute">Tip: to keep this on your phone like an app, open your browser's Share or menu button and choose <b>Add to Home Screen</b>.</p>`;
+  $('f').onsubmit = async ev => { ev.preventDefault();
+    try { const r = await call('/login', { body: { pass: $('p').value, name: $('n').value } }); token = r.token; store.set('crewToken', token); if (r.role === 'crew') store.set('crewName', r.name); await refresh(); showList(); }
+    catch (e) { $('e').textContent = say(e.message); } };
+}
+
+async function refresh() { const r = await call('/jobs'); jobs = r.jobs; me = r.me; persistent = r.persistent; $('outBtn').hidden = false; $('who').textContent = me.role === 'owner' ? 'Signed in as owner' : 'Signed in as ' + me.name; }
+const count = j => STAGES.map(([k]) => j.photos[k].length);
+const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+
+function showList() {
+  openId = null;
+  const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
+  const shown = jobs.filter(j => filter === 'all' || j.status === filter);
+  app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
+  <h1>${me.role === 'owner' ? 'Jobs to review' : 'Jobs'}</h1>
+  <div class="chips" role="group" aria-label="Filter jobs">${tabs.map(([k,l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}${k !== 'all' ? ' (' + jobs.filter(j => j.status === k).length + ')' : ''}</button>`).join('')}</div>
+  ${shown.length ? shown.map(j => { const [b,d,a] = count(j); return `<button class="job ${j.status}" data-id="${j.id}"><b>${esc(j.customer)}</b><small>${esc(j.address || 'No address')} · ${esc(j.tech)} · ${when(j.created)}</small><br><span class="tag ${j.status}">${LABEL[j.status]}</span><span class="tag">${b} before · ${d} during · ${a} after</span></button>`; }).join('')
+   : `<div class="card"><p class="mute" style="margin:0">${jobs.length ? 'No jobs in this list.' : 'No jobs yet. Tap <b>New job</b> when you get to a site.'}</p></div>`}
+  <div class="bar"><button class="btn" id="newBtn">+ New job</button></div>`;
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; showList(); });
+  app.querySelectorAll('.job').forEach(b => b.onclick = () => showJob(b.dataset.id));
+  $('newBtn').onclick = showNew;
+}
+
+function showNew() {
+  app.innerHTML = `<h1>New job</h1>
+  <form class="card" id="f">
+   <label>Customer name<input id="c" required autocomplete="off"></label>
+   <label>Job address<input id="a" autocomplete="off"></label>
+   <label>Notes (optional)<textarea id="n" placeholder="What the job is, anything the owner should know"></textarea></label>
+   <p class="err" id="e" role="alert"></p>
+   <div class="row"><button class="btn" >Start job</button><button class="btn line" type="button" id="back">Cancel</button></div>
+  </form>`;
+  $('back').onclick = showList;
+  $('f').onsubmit = async ev => { ev.preventDefault();
+    try { const r = await call('/jobs', { body: { customer: $('c').value, address: $('a').value, notes: $('n').value } }); jobs.unshift(r.job); showJob(r.job.id); }
+    catch (e) { $('e').textContent = say(e.message); } };
+}
+
+async function photoUrl(jobId, file) {
+  const key = jobId + '/' + file;
+  if (blobs.has(key)) return blobs.get(key);
+  const res = await fetch(`${API}/jobs/${jobId}/photo/${file}`, { headers: { authorization: 'Bearer ' + token } });
+  if (!res.ok) throw new Error('photo');
+  const u = URL.createObjectURL(await res.blob()); blobs.set(key, u); return u;
+}
+
+// Shrink a phone photo to a sensible size before sending it.
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad_photo')); };
+    img.src = url;
+  });
+}
+
+function showJob(id, msg) {
+  const j = jobs.find(x => x.id === id); if (!j) return showList();
+  openId = id;
+  const canEdit = j.status === 'open' || j.status === 'flagged';
+  const owner = me.role === 'owner';
+  app.innerHTML = `<p><button class="btn line" id="back">← All jobs</button></p>
+  <h1>${esc(j.customer)}</h1>
+  <p class="mute">${esc(j.address || 'No address')} · started by ${esc(j.tech)} on ${when(j.created)}</p>
+  <p><span class="tag ${j.status}">${LABEL[j.status]}</span></p>
+  ${j.notes ? `<div class="card"><h2>Notes</h2><p style="margin:0;white-space:pre-wrap">${esc(j.notes)}</p></div>` : ''}
+  ${j.review && j.review.note ? `<div class="note ${j.status === 'flagged' ? 'bad' : ''}"><b>Owner's note:</b> ${esc(j.review.note)}</div>` : ''}
+  <p class="err" id="e" role="alert">${esc(msg || '')}</p>
+  <div class="card">${STAGES.map(([k,l,h]) => `<section class="stage"><h3>${l} <small>${j.photos[k].length ? j.photos[k].length + ' photo' + (j.photos[k].length > 1 ? 's' : '') : h}</small></h3>
+   <div class="grid">${j.photos[k].map(p => `<div class="ph"><img data-file="${p.file}" alt="${l} photo"><button class="open" data-open="${p.file}" aria-label="View ${l.toLowerCase()} photo"></button>${canEdit || owner ? `<button class="x" data-del="${p.file}" aria-label="Remove photo">×</button>` : ''}</div>`).join('')}</div>
+   ${canEdit ? `<label class="add">+ Add ${l.toLowerCase()} photos<input type="file" accept="image/*" multiple data-stage="${k}"></label>` : ''}</section>`).join('')}</div>
+  ${canEdit ? `<div class="card"><h2>Finished?</h2><p class="mute">Send the job to the owner once the before and after photos are in. You can't change it after that unless he flags it.</p><button class="btn green wide" id="send">Send for review</button></div>` : ''}
+  ${owner && j.status !== 'open' ? `<div class="card"><h2>Your review</h2><label>Note to the crew (needed if you flag it)<textarea id="note">${esc(j.review?.note || '')}</textarea></label><div class="row"><button class="btn green" id="ok">Approve</button><button class="btn red" id="flag">Flag: needs fixing</button></div></div>` : ''}
+  ${owner ? `<p><button class="btn red" id="del">Delete this job</button></p>` : ''}`;
+  $('back').onclick = async () => { try { await refresh(); } catch {} showList(); };
+  app.querySelectorAll('img[data-file]').forEach(async im => { try { im.src = await photoUrl(j.id, im.dataset.file); } catch { im.alt = 'Photo could not load'; } });
+  app.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { try { $('boxImg').src = await photoUrl(j.id, b.dataset.open); $('box').classList.add('on'); } catch {} });
+  const swap = r => { jobs[jobs.findIndex(x => x.id === id)] = r.job; };
+  app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Remove this photo?')) return;
+    try { swap(await call(`/jobs/${id}/photo/${b.dataset.del}`, { method: 'DELETE' })); showJob(id); } catch (e) { showJob(id, say(e.message)); } });
+  app.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => {
+    const files = [...inp.files]; if (!files.length) return;
+    const lab = inp.parentElement; let n = 0, bad = '';
+    for (const f of files) { lab.firstChild.textContent = `Uploading ${++n} of ${files.length}… `;
+      try { swap(await call(`/jobs/${id}/photos`, { body: { stage: inp.dataset.stage, image: await shrink(f) } })); } catch (e) { bad = say(e.message); break; } }
+    showJob(id, bad);
+  });
+  if ($('send')) $('send').onclick = async () => { try { swap(await call(`/jobs/${id}/submit`, { body: {} })); showJob(id); } catch (e) { $('e').textContent = say(e.message); $('e').scrollIntoView({block:'center'}); } };
+  const review = status => async () => { try { swap(await call(`/jobs/${id}/review`, { body: { status, note: $('note').value } })); showJob(id); } catch (e) { $('e').textContent = say(e.message); $('e').scrollIntoView({block:'center'}); } };
+  if ($('ok')) { $('ok').onclick = review('approved'); $('flag').onclick = review('flagged'); }
+  if ($('del')) $('del').onclick = async () => { if (!confirm('Delete this job and all its photos? This cannot be undone.')) return;
+    try { await call(`/jobs/${id}`, { method: 'DELETE' }); jobs = jobs.filter(x => x.id !== id); showList(); } catch (e) { $('e').textContent = say(e.message); } };
+  scrollTo(0, 0);
+}
+$('boxX').onclick = () => $('box').classList.remove('on');
+$('box').onclick = e => { if (e.target.id === 'box') $('box').classList.remove('on'); };
+start();
+}
+</script>
+</body>
+</html>

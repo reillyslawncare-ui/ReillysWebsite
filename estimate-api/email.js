@@ -112,4 +112,21 @@ async function sendEstimateEmail(contact, ai, price, notes) {
   }
 }
 
-module.exports = { sendEstimateEmail, configured };
+// Tells the owner that a tech sent a job's photos in for review. No photos are attached;
+// they stay in the private crew app.
+async function sendCrewNotice(job) {
+  if (!configured() || !OWNER || !job) return;
+  const n = (s) => (job.photos[s] || []).length;
+  const body = `${job.tech} sent job photos for your review.\n\n` +
+    `Customer: ${job.customer}\nAddress: ${job.address || "n/a"}\nNotes: ${job.notes || "none"}\n` +
+    `Photos: ${n("before")} before, ${n("during")} during, ${n("after")} after\n\n` +
+    `Review it here: https://www.reillys-tree-services.com/crew/`;
+  await send({
+    personalizations: [{ to: [{ email: OWNER }] }],
+    from: { email: FROM, name: FROM_NAME },
+    subject: `Job photos to review — ${job.customer}`,
+    content: [{ type: "text/plain", value: body }],
+  });
+}
+
+module.exports = { sendEstimateEmail, sendCrewNotice, configured };

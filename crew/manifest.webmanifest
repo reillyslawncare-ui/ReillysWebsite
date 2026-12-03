@@ -1,0 +1,13 @@
+{
+  "name": "Reilly's Crew Job Photos",
+  "short_name": "Reilly's Crew",
+  "start_url": "/crew/",
+  "scope": "/crew/",
+  "display": "standalone",
+  "background_color": "#f6f3ea",
+  "theme_color": "#2f3a24",
+  "icons": [
+    { "src": "/images/logo/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/logo/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

@@ -13,6 +13,7 @@ const http = require("http");
 const { priceEstimate, PRICES } = require("./pricing");
 const qbo = require("./quickbooks");
 const mailer = require("./email");
+const crew = require("./crew");
 
 const PORT = process.env.PORT || 10000;
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -144,8 +145,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, ORIGINS.includes(origin) ? {
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": "content-type",
+      "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+      "access-control-allow-headers": "content-type, authorization",
       "access-control-max-age": "86400",
       "vary": "Origin",
     } : {});
@@ -157,6 +158,18 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && req.url.startsWith("/qbo/")) {
     try { if (await qbo.handle(req, res)) return; } catch (e) { console.error("qbo page failed", e.message); }
     if (res.headersSent) return;
+  }
+  // Private crew job-photo app (see crew.js). Only the website itself may call it.
+  if (req.url.startsWith("/crew/")) {
+    if (origin && !ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
+    try {
+      const notify = mailer.configured() ? mailer.sendCrewNotice : null;
+      if (await crew.handle(req, res, origin, send, notify)) return;
+    } catch (e) {
+      console.error("crew failed", e.message);
+      if (!res.headersSent) return send(res, 500, { error: "server_error" }, origin);
+      return;
+    }
   }
   if (req.method !== "POST" || req.url !== "/api/estimate") return send(res, 404, { error: "not_found" }, origin);
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
