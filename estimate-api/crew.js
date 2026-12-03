@@ -15,8 +15,24 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const DIR = process.env.CREW_DATA_DIR || "/var/data/crew";
+const WANTED_DIR = process.env.CREW_DATA_DIR || "/var/data/crew";
 const SETUP_TOKEN = (process.env.CREW_SETUP_TOKEN || "").trim();
+
+// Use the storage disk when there is one. Without a disk the folder can't be written, so fall
+// back to a temporary folder: the app still works, but everything is lost on the next deploy.
+function pickDir() {
+  try {
+    fs.mkdirSync(WANTED_DIR, { recursive: true });
+    fs.accessSync(WANTED_DIR, fs.constants.W_OK);
+    return WANTED_DIR;
+  } catch (e) {
+    const tmp = path.join(require("os").tmpdir(), "reillys-crew");
+    console.error(`crew: ${WANTED_DIR} is not writable (${e.code || e.message}); using temporary folder ${tmp}`);
+    return tmp;
+  }
+}
+const DIR = pickDir();
+const TEMPORARY = DIR !== WANTED_DIR;
 const AUTH_FILE = path.join(DIR, "auth.json");
 const JOBS_FILE = path.join(DIR, "jobs.json");
 const PHOTO_DIR = path.join(DIR, "photos");
@@ -48,6 +64,7 @@ const saveJobs = () => writeJson(JOBS_FILE, jobs);
 
 // True when the data folder sits on its own mounted disk (so it survives deploys).
 function persistent() {
+  if (TEMPORARY) return false;
   try {
     let p = DIR;
     while (!fs.existsSync(p)) p = path.dirname(p);
