@@ -164,7 +164,7 @@ const server = http.createServer(async (req, res) => {
     if (origin && !ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
     try {
       const notify = mailer.configured() ? mailer.sendCrewNotice : null;
-      if (await crew.handle(req, res, origin, send, notify)) return;
+      if (await crew.handle(req, res, origin, send, notify, { receivables: qbo.receivables })) return;
     } catch (e) {
       console.error("crew failed", e.message);
       if (!res.headersSent) return send(res, 500, { error: "server_error" }, origin);

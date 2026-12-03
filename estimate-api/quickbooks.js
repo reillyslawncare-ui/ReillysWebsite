@@ -317,4 +317,26 @@ async function handle(req, res) {
   return false;
 }
 
-module.exports = { handle, createDraftEstimate, configured, MEMO, ENV };
+// ---- read-only: who owes money (for the owner's private dashboard) ----
+// Never changes anything in QuickBooks.
+async function receivables() {
+  if (!configured() || !loadToken()) return { connected: false };
+  const r = await query("select * from Invoice where Balance > '0' orderby DueDate maxresults 200");
+  const today = Date.now();
+  const invoices = (r.Invoice || []).map((i) => {
+    const due = i.DueDate ? Date.parse(i.DueDate + "T23:59:59") : null;
+    return {
+      number: i.DocNumber || "",
+      customer: (i.CustomerRef && i.CustomerRef.name) || "Customer",
+      balance: Number(i.Balance) || 0,
+      total: Number(i.TotalAmt) || 0,
+      date: i.TxnDate || "",
+      due: i.DueDate || "",
+      daysOverdue: due && due < today ? Math.floor((today - due) / 86400_000) : 0,
+    };
+  });
+  const sum = (list) => Math.round(list.reduce((n, i) => n + i.balance, 0) * 100) / 100;
+  return { connected: true, mode: ENV, total: sum(invoices), overdue: sum(invoices.filter((i) => i.daysOverdue > 0)), invoices };
+}
+
+module.exports = { handle, createDraftEstimate, receivables, configured, MEMO, ENV };

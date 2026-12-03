@@ -63,6 +63,15 @@ input:focus,textarea:focus,button:focus-visible,.job:focus-visible{outline:3px s
 .ph button.open{position:absolute;inset:0;border:0;background:none;padding:0}
 .add{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border:1.5px dashed var(--moss);border-radius:10px;color:var(--pine);font-weight:700;background:#fbfaf5;cursor:pointer}
 .add input{display:none}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
+@media(min-width:560px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:#f6f3ea;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:1.5rem;line-height:1.1;color:var(--pine)}
+.tile span{font-size:.82rem;color:var(--mute)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:.95rem}
+.rows li small{display:block;color:var(--mute)}
+.rows .late{color:var(--red);font-weight:700}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:4}
 .bar .btn{flex:1;max-width:360px}
 #box{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9}
@@ -163,6 +172,7 @@ function showList() {
   const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
   const shown = jobs.filter(j => filter === 'all' || j.status === filter);
   app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
+  ${me.role === 'owner' ? '<div id="dash"></div>' : ''}
   <h1>${me.role === 'owner' ? 'Jobs to review' : 'Jobs'}</h1>
   <div class="chips" role="group" aria-label="Filter jobs">${tabs.map(([k,l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}${k !== 'all' ? ' (' + jobs.filter(j => j.status === k).length + ')' : ''}</button>`).join('')}</div>
   ${shown.length ? shown.map(j => { const [b,d,a] = count(j); return `<button class="job ${j.status}" data-id="${j.id}"><b>${esc(j.customer)}</b><small>${esc(j.address || 'No address')} · ${esc(j.tech)} · ${when(j.created)}</small><br><span class="tag ${j.status}">${LABEL[j.status]}</span><span class="tag">${b} before · ${d} during · ${a} after</span></button>`; }).join('')
@@ -171,6 +181,25 @@ function showList() {
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; showList(); });
   app.querySelectorAll('.job').forEach(b => b.onclick = () => showJob(b.dataset.id));
   $('newBtn').onclick = showNew;
+  if (me.role === 'owner') loadDash();
+}
+
+// Owner only. The server refuses this for anyone signed in with the crew passcode.
+const usd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function loadDash() {
+  let d; try { d = await call('/owner/summary'); } catch { return; }
+  const box = $('dash'); if (!box) return;
+  const c = d.crew, m = d.money;
+  const money = !m.connected ? '<p class="mute" style="margin:0">QuickBooks is not connected yet, so what customers owe you can\'t be shown here.</p>'
+    : m.error ? '<p class="mute" style="margin:0">QuickBooks did not answer just now. Pull down to refresh and try again.</p>'
+    : `<div class="tiles"><div class="tile"><b>${usd(m.total)}</b><span>Owed to you</span></div><div class="tile"><b>${usd(m.overdue)}</b><span>Past due</span></div></div>
+       ${m.invoices.length ? `<ul class="rows">${m.invoices.map(i => `<li><span>${esc(i.customer)}<small>Invoice ${esc(i.number || 'no number')}${i.due ? ' · due ' + esc(i.due) : ''}</small></span><span class="${i.daysOverdue ? 'late' : ''}">${usd(i.balance)}${i.daysOverdue ? `<small class="late">${i.daysOverdue} days late</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="mute" style="margin:0">Nobody owes you anything right now.</p>'}`;
+  box.innerHTML = `<h1>Owner dashboard</h1><p class="mute">Only you can see this. Your crew can't.</p>
+  <div class="card"><h2>Crew this week</h2>
+   <div class="tiles"><div class="tile"><b>${c.review}</b><span>Waiting on your review</span></div><div class="tile"><b>${c.flagged}</b><span>Flagged, not fixed yet</span></div><div class="tile"><b>${c.open}</b><span>In progress</span></div><div class="tile"><b>${c.week}</b><span>Jobs started, last 7 days</span></div></div>
+   ${c.techs.length ? `<ul class="rows">${c.techs.map(t => `<li><span>${esc(t.name)}<small>${t.total} job${t.total === 1 ? '' : 's'} in all${t.flagged ? ' · ' + t.flagged + ' flagged' : ''}</small></span><span>${t.week} this week</span></li>`).join('')}</ul>` : ''}
+  </div>
+  <div class="card"><h2>What customers owe you (QuickBooks)</h2>${money}</div>`;
 }
 
 function showNew() {

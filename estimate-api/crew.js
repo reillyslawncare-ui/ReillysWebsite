@@ -122,7 +122,7 @@ function view(job) {
 }
 
 // Returns true when the request was for the crew app (handled here).
-async function handle(req, res, origin, send, notify) {
+async function handle(req, res, origin, send, notify, extras) {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
   if (!p.startsWith("/crew/")) return false;
@@ -168,6 +168,26 @@ async function handle(req, res, origin, send, notify) {
 
   if (req.method === "GET" && p === "/crew/jobs") {
     return send(res, 200, { ok: true, jobs: jobs.map(view), me: { role: me.role, name: me.name }, persistent: persistent() }, origin), true;
+  }
+
+  // Owner-only dashboard: crew activity plus (when connected) who owes money in QuickBooks.
+  // Techs signed in with the crew passcode can never reach this.
+  if (req.method === "GET" && p === "/crew/owner/summary") {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    const weekAgo = Date.now() - 7 * 86400_000;
+    const count = (s) => jobs.filter((j) => j.status === s).length;
+    const techs = {};
+    for (const j of jobs) {
+      const t = techs[j.tech] || (techs[j.tech] = { name: j.tech, week: 0, total: 0, flagged: 0 });
+      t.total++; if (j.created >= weekAgo) t.week++; if (j.status === "flagged") t.flagged++;
+    }
+    const crewStats = { review: count("review"), flagged: count("flagged"), open: count("open"), approved: count("approved"),
+      week: jobs.filter((j) => j.created >= weekAgo).length, techs: Object.values(techs).sort((a, b) => b.week - a.week || b.total - a.total) };
+    let money = { connected: false };
+    if (extras && extras.receivables) {
+      try { money = await extras.receivables(); } catch (e) { console.error("crew: quickbooks read failed", e.message); money = { connected: true, error: true }; }
+    }
+    return send(res, 200, { ok: true, crew: crewStats, money }, origin), true;
   }
 
   if (req.method === "POST" && p === "/crew/jobs") {
