@@ -102,6 +102,9 @@ function tooMany(ip) {
 }
 
 const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+// Passcodes ignore capital letters and stray spaces, so a phone keyboard that capitalizes the
+// first letter can't lock anyone out.
+const code = (v) => str(v, 100).toLowerCase().replace(/\s+/g, " ");
 const id = () => crypto.randomBytes(8).toString("hex");
 
 async function readBody(req, max) {
@@ -136,7 +139,7 @@ async function handle(req, res, origin, send, notify) {
     if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
     if (!SETUP_TOKEN || !same(hash(str(b.token, 200), "t"), hash(SETUP_TOKEN, "t"))) return send(res, 403, { error: "bad_link" }, origin), true;
     if (auth) return send(res, 409, { error: "already_set_up" }, origin), true;
-    const owner = str(b.ownerPass, 100), crew = str(b.crewPass, 100);
+    const owner = code(b.ownerPass), crew = code(b.crewPass);
     if (owner.length < 8 || crew.length < 4 || owner === crew) return send(res, 400, { error: "weak" }, origin), true;
     const salt = crypto.randomBytes(16).toString("hex");
     const a = { salt, owner: hash(owner, salt), crew: hash(crew, salt), secret: crypto.randomBytes(32).toString("hex") };
@@ -150,7 +153,7 @@ async function handle(req, res, origin, send, notify) {
     const b = await readBody(req, 5000);
     if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
     if (!auth) return send(res, 409, { error: "not_set_up" }, origin), true;
-    const h = hash(str(b.pass, 100), auth.salt);
+    const h = hash(code(b.pass), auth.salt);
     const role = same(h, auth.owner) ? "owner" : same(h, auth.crew) ? "crew" : "";
     if (!role) return send(res, 401, { error: "wrong_passcode" }, origin), true;
     const name = role === "owner" ? "Owner" : str(b.name, 40);

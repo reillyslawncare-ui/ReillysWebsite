@@ -91,7 +91,7 @@ let token = store.get('crewToken'), me = null, jobs = [], filter = 'all', openId
 const blobs = new Map();
 const STAGES = [['before','Before','Before any work starts'],['during','During','Progress while the job is under way'],['after','After','Finished work and cleanup']];
 const LABEL = { open:'In progress', review:'Needs review', flagged:'Flagged: fix needed', approved:'Approved' };
-const MSG = { wrong_passcode:'That passcode is not right.', name_needed:'Please enter your name.', slow_down:'Too many tries. Wait 15 minutes and try again.',
+const MSG = { wrong_passcode:'That passcode is not right. Tick "Show passcode" to check what you typed.', name_needed:'Please enter your name.', slow_down:'Too many tries. Wait 15 minutes and try again.',
   sign_in:'Please sign in again.', locked:'This job has been sent in and can no longer be changed.', need_before_and_after:'Add at least one before photo and one after photo first.',
   stage_full:'That section is full (20 photos).', too_big:'That photo is too large.', bad_photo:'That file could not be read as a photo.', note_needed:'Add a note saying what needs fixing.',
   save_failed:'The server could not save that. Try again.', customer_needed:'Enter the customer name.', weak:'Owner passcode needs 8 or more characters, crew passcode 4 or more, and they must be different.',
@@ -126,8 +126,9 @@ function showSetup(t) {
   app.innerHTML = `<h1>Set up the crew app</h1>
   <p class="mute">Choose two passcodes. Keep the owner one to yourself. Give the crew one to your techs.</p>
   <form class="card" id="f">
-   <label>Owner passcode (8 or more characters)<input id="o" type="password" autocomplete="new-password" required minlength="8"></label>
-   <label>Crew passcode (4 or more characters)<input id="c" type="text" autocomplete="off" required minlength="4"></label>
+   <label>Owner passcode (8 or more characters)<input id="o" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="8"></label>
+   <label>Crew passcode (4 or more characters)<input id="c" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="4"></label>
+   <p class="mute">You can see what you type here, so check both before saving. Capital letters don't matter.</p>
    <p class="err" id="e" role="alert"></p>
    <button class="btn wide">Save passcodes</button>
   </form>`;
@@ -141,11 +142,13 @@ function showLogin(note) {
   ${note ? `<div class="note">${esc(note)}</div>` : ''}
   <form class="card" id="f">
    <label>Your name<input id="n" autocomplete="name" value="${esc(store.get('crewName') || '')}"></label>
-   <label>Passcode<input id="p" type="password" autocomplete="current-password" required></label>
+   <label>Passcode<input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+   <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input id="sp" type="checkbox" style="width:22px;height:22px;margin:0"> Show passcode</label>
    <p class="err" id="e" role="alert"></p>
    <button class="btn wide">Sign in</button>
   </form>
   <p class="mute">Tip: to keep this on your phone like an app, open your browser's Share or menu button and choose <b>Add to Home Screen</b>.</p>`;
+  $('sp').onchange = () => { $('p').type = $('sp').checked ? 'text' : 'password'; };
   $('f').onsubmit = async ev => { ev.preventDefault();
     try { const r = await call('/login', { body: { pass: $('p').value, name: $('n').value } }); token = r.token; store.set('crewToken', token); if (r.role === 'crew') store.set('crewName', r.name); await refresh(); showList(); }
     catch (e) { $('e').textContent = say(e.message); } };
