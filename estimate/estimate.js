@@ -10,7 +10,8 @@
 
   // Which job the customer wants priced: "removal" or "trimming".
   const svcInputs = [...form.querySelectorAll('input[name="estService"]')];
-  const service = () => (svcInputs.find((i) => i.checked) || {}).value === "trimming" ? "trimming" : "removal";
+  const picked = () => (svcInputs.find((i) => i.checked) || {}).value || ""; // "" until the customer picks
+  const service = () => (picked() === "trimming" ? "trimming" : "removal");
   const NOTES_HINT = {
     removal: "e.g. Leaning toward the house, in the fenced backyard, power line runs through it",
     trimming: "e.g. Limbs over the roof, dead branches up top, raise the low limbs over the driveway",
@@ -18,12 +19,13 @@
   function applyService() {
     const trim = service() === "trimming";
     const stumpRow = $("estStump") && $("estStump").closest("label");
-    if (stumpRow) stumpRow.hidden = trim;
+    if (stumpRow) stumpRow.hidden = picked() !== "removal";
+    if (picked()) err.textContent = "";
     $("estNotes").placeholder = NOTES_HINT[service()];
     go.textContent = trim ? "Get My Instant Trimming Estimate" : "Get My Instant Estimate";
   }
   function setService(s) {
-    svcInputs.forEach((i) => (i.checked = i.value === (s === "trimming" ? "trimming" : "removal")));
+    svcInputs.forEach((i) => (i.checked = i.value === s));
     applyService();
   }
   svcInputs.forEach((i) => i.addEventListener("change", applyService));
@@ -211,6 +213,7 @@
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.textContent = "";
+    if (svcInputs.length && !picked()) { err.textContent = "Choose tree removal or tree trimming at the top."; svcInputs[0].closest("fieldset").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (!photos.length) { err.textContent = "Add at least one photo of the tree."; return; }
     for (const id of ["estName", "estPhone", "estAddress"]) {
       const el = $(id);

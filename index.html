@@ -80,11 +80,12 @@
   <div class="container hero-grid">
     <div class="hero-est-copy">
       <p class="hero-badge">New &middot; Instant pricing</p>
-      <h1>Get Your Tree Removal Price in 20 Seconds</h1>
-      <p class="lead">Snap a photo of your tree and get an instant removal estimate. No sign-up, no waiting on a call back. Like the price? Approve it and pick your date.</p>
-      <a class="btn upload-btn" id="uploadBtn" data-service="removal" href="/estimate/"><span class="upload-ic" aria-hidden="true">&#128247;</span> UPLOAD PICTURE<small>for instant pricing</small></a>
+      <h1>Get Your Instant 20-Second Quote for Tree Trimming or Tree Removal</h1>
+      <p class="lead">Snap a photo of your tree, pick trimming or removal, and get an instant estimate. No sign-up, no waiting on a call back. Like the price? Approve it and pick your date.</p>
+      <a class="btn upload-btn" id="uploadBtn" href="/estimate/"><span class="upload-ic" aria-hidden="true">&#128247;</span> UPLOAD PICTURE<small>for instant pricing</small></a>
       <ol class="hero-steps">
         <li><strong>Upload</strong> a photo of the tree</li>
+        <li><strong>Pick</strong> tree trimming or tree removal</li>
         <li><strong>See</strong> your estimated price</li>
         <li><strong>Approve</strong> it and pick a date</li>
       </ol>
@@ -97,27 +98,13 @@
   </div>
 </section>
 
-<section class="trim-est" id="instant-trimming-estimate">
-  <div class="container trim-est-grid">
-    <div>
-      <p class="hero-badge">New &middot; Instant trimming price</p>
-      <h2>Get Your Tree Trimming Price in 20 Seconds</h2>
-      <p class="lead">Limbs over the roof, dead branches or a tree that needs shaping up? Snap a photo and get an instant trimming estimate, priced at typical Nashville-area rates.</p>
-    </div>
-    <div class="trim-est-cta">
-      <a class="btn upload-btn" id="uploadBtnTrim" data-service="trimming" href="/estimate/?service=trimming"><span class="upload-ic" aria-hidden="true">&#128247;</span> UPLOAD PICTURE<small>for instant trimming price</small></a>
-      <p class="hero-trust">Cleanup and haul-away included</p>
-    </div>
-  </div>
-</section>
-
 <section id="estimate-tool" class="est-section" hidden>
   <div class="container">
   <div class="est" id="est" data-api="https://reillys-estimate-api.onrender.com">
     <form id="estForm" class="est-card" novalidate>
       <fieldset class="est-svc">
         <legend>What do you need a price for?</legend>
-        <label><input type="radio" name="estService" value="removal" checked> <span>Tree removal</span></label>
+        <label><input type="radio" name="estService" value="removal"> <span>Tree removal</span></label>
         <label><input type="radio" name="estService" value="trimming"> <span>Tree trimming</span></label>
       </fieldset>
       <h2>Add photos of the tree</h2>
