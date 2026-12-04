@@ -360,6 +360,7 @@ async function showWorkOrders(quiet) {
 }
 
 // ---- Trucks (owner only): live map from the BrickHouse GPS "Locator" share link ----
+let trkTimer = null;
 async function showTrucks(edit) {
   app.innerHTML = `${ownerTabs()}<p class="mute">Loading trucks…</p>`; wireTabs();
   let d; try { d = await call('/trucks'); } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
@@ -370,10 +371,25 @@ async function showTrucks(edit) {
     <p class="err" id="te" role="alert"></p><div class="row"><button class="btn">Save</button>${d.link ? '<button class="btn line" type="button" id="tc">Cancel</button>' : ''}</div></form>`;
   app.innerHTML = `${ownerTabs()}<h1>Trucks</h1><p class="mute">Where your service trucks are right now, with speed, from your BrickHouse GPS trackers. Only you can see this.</p>
   ${d.link && !edit ? `<p><a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener">Open the truck map full screen</a></p>
-    <div class="card" style="padding:0;overflow:hidden"><iframe src="${esc(d.link)}" title="Live truck map" style="display:block;width:100%;height:70vh;min-height:420px;border:0" referrerpolicy="no-referrer" allow="geolocation 'none'"></iframe></div>
+    <div class="card" id="trkMap" style="padding:0;overflow:hidden;position:relative;height:70vh;min-height:420px"><iframe src="${esc(d.link)}" title="Live truck map" style="position:absolute;inset:0;width:100%;height:100%;border:0" referrerpolicy="no-referrer" allow="geolocation 'none'"></iframe></div>
+    <p class="mute">The map reloads every 10 seconds.</p>
     <p class="mute">If the map above stays blank, BrickHouse is not allowing it to show inside another page. Use the full screen button instead.</p>
     <p><button class="btn line" id="tchg">Change or remove the link</button></p>` : form}`;
   wireTabs();
+  // Reload the truck map every 10 seconds while this tab is on screen. The fresh copy loads hidden
+  // behind the current one and swaps in once it's ready, so the map never goes blank in between.
+  clearInterval(trkTimer);
+  const holder = $('trkMap');
+  if (holder) trkTimer = setInterval(() => {
+    if (tab !== 'trk' || !document.body.contains(holder)) return clearInterval(trkTimer);
+    if (document.visibilityState !== 'visible' || holder.querySelector('iframe.next')) return;
+    const f = document.createElement('iframe');
+    f.className = 'next'; f.src = d.link; f.title = 'Live truck map'; f.referrerPolicy = 'no-referrer'; f.allow = "geolocation 'none'";
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden';
+    f.onload = () => setTimeout(() => { holder.querySelectorAll('iframe:not(.next)').forEach(x => x.remove()); f.style.visibility = 'visible'; f.classList.remove('next'); }, 1500);
+    holder.appendChild(f);
+    setTimeout(() => { if (f.classList.contains('next')) f.remove(); }, 9000);
+  }, 10000);
   if ($('tchg')) $('tchg').onclick = () => showTrucks(true);
   if ($('tc')) $('tc').onclick = () => showTrucks();
   if ($('tf')) $('tf').onsubmit = async ev => { ev.preventDefault();
