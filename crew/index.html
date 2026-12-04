@@ -122,7 +122,7 @@ const LABEL = { open:'In progress', review:'Needs review', flagged:'Flagged: fix
 const MSG = { wrong_passcode:'That passcode is not right. Tick "Show passcode" to check what you typed.', name_needed:'Please enter your name.', slow_down:'Too many tries. Wait 15 minutes and try again.',
   sign_in:'Please sign in again.', locked:'This job has been sent in and can no longer be changed.', need_before_and_after:'Add at least one before photo and one after photo first.',
   stage_full:'That section is full (20 photos).', too_big:'That photo is too large.', bad_photo:'That file could not be read as a photo.', note_needed:'Add a note saying what needs fixing.',
-  save_failed:'The server could not save that. Try again.', customer_needed:'Enter the customer name.', already_sent:'That work order was already sent to the crew.', weak:'Owner passcode needs 8 or more characters, crew passcode 4 or more, and they must be different.',
+  save_failed:'The server could not save that. Try again.', customer_needed:'Enter the customer name.', already_sent:'That work order was already sent to the crew.', bad_truck_link:'That does not look like a BrickHouse sharing link. Copy the whole link and try again.', weak:'Owner passcode needs 8 or more characters, crew passcode 4 or more, and they must be different.',
   bad_link:'This setup link is not valid.', already_set_up:'Setup was already finished. Sign in instead.', not_set_up:'The app has not been set up yet.' };
 const say = e => MSG[e] || 'Something went wrong. Check your signal and try again.';
 
@@ -203,7 +203,7 @@ const forMe = j => j.assigned && me && me.role !== 'owner' && same(j.tech, me.na
 const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
 
 // Owner only: switch between the crew's jobs and the private estimate tracker.
-const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button><button role="tab" data-tab="vis" aria-selected="${tab === 'vis'}">Visitors</button></div>`;
+const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button><button role="tab" data-tab="vis" aria-selected="${tab === 'vis'}">Visitors</button><button role="tab" data-tab="trk" aria-selected="${tab === 'trk'}">Trucks</button></div>`;
 const wireTabs = () => app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; showList(); });
 
 function showList() {
@@ -211,6 +211,7 @@ function showList() {
   if (me.role === 'owner' && tab === 'est') return showEstimates();
   if (me.role === 'owner' && tab === 'wo') return showWorkOrders();
   if (me.role === 'owner' && tab === 'vis') return showVisitors();
+  if (me.role === 'owner' && tab === 'trk') return showTrucks();
   const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
   const shown = jobs.filter(j => filter === 'all' || j.status === filter).sort((a, b) => (forMe(b) && b.status === 'open') - (forMe(a) && a.status === 'open'));
   app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
@@ -344,6 +345,27 @@ async function showWorkOrders() {
       try { await call('/jobs', { body: { customer: 'AMH #' + x.number, address: x.address + ', ' + x.city, notes, assign: name, wo: x.number, day: box.querySelector('#td').value } }); showWorkOrders(); }
       catch (e) { f.querySelector('.err').textContent = say(e.message); } };
   });
+}
+
+// ---- Trucks (owner only): live map from the BrickHouse GPS "Locator" share link ----
+async function showTrucks(edit) {
+  app.innerHTML = `${ownerTabs()}<p class="mute">Loading trucks…</p>`; wireTabs();
+  let d; try { d = await call('/trucks'); } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
+  if (tab !== 'trk' || !me) return;
+  const form = `<form class="card" id="tf"><h2>${d.link ? 'Change the tracking link' : 'Connect your truck tracking'}</h2>
+    <ol style="margin:0 0 12px;padding-left:20px"><li>Sign in at locate.brickhousesecurity.com.</li><li>Tap your email at the top right, then <b>Locator</b>.</li><li>Tap <b>Create shareable link</b>, tick both trucks, and set it to never expire if it lets you.</li><li>Copy the link and paste it here.</li></ol>
+    <label>BrickHouse sharing link<input id="tl" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="https://locate.brickhousesecurity.com/…"></label>
+    <p class="err" id="te" role="alert"></p><div class="row"><button class="btn">Save</button>${d.link ? '<button class="btn line" type="button" id="tc">Cancel</button>' : ''}</div></form>`;
+  app.innerHTML = `${ownerTabs()}<h1>Trucks</h1><p class="mute">Where your service trucks are right now, with speed, from your BrickHouse GPS trackers. Only you can see this.</p>
+  ${d.link && !edit ? `<p><a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener">Open the truck map full screen</a></p>
+    <div class="card" style="padding:0;overflow:hidden"><iframe src="${esc(d.link)}" title="Live truck map" style="display:block;width:100%;height:70vh;min-height:420px;border:0" referrerpolicy="no-referrer" allow="geolocation 'none'"></iframe></div>
+    <p class="mute">If the map above stays blank, BrickHouse is not allowing it to show inside another page. Use the full screen button instead.</p>
+    <p><button class="btn line" id="tchg">Change or remove the link</button></p>` : form}`;
+  wireTabs();
+  if ($('tchg')) $('tchg').onclick = () => showTrucks(true);
+  if ($('tc')) $('tc').onclick = () => showTrucks();
+  if ($('tf')) $('tf').onsubmit = async ev => { ev.preventDefault();
+    try { await call('/trucks', { body: { link: $('tl').value.trim() } }); showTrucks(); } catch (e) { $('te').textContent = say(e.message); } };
 }
 
 // ---- Visitors (owner only): who is on the two websites right now, and how many came by ----

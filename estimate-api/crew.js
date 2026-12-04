@@ -37,6 +37,17 @@ const AUTH_FILE = path.join(DIR, "auth.json");
 const JOBS_FILE = path.join(DIR, "jobs.json");
 const EST_FILE = path.join(DIR, "estimates.json");
 const WO_FILE = path.join(DIR, "workorders.json");
+const SET_FILE = path.join(DIR, "owner-settings.json");
+// A truck-tracking share link the owner pastes in. Only tracking sites he uses are accepted.
+function truckLink(v) {
+  try {
+    const u = new URL(str(v, 600));
+    const h = u.hostname.toLowerCase();
+    if (u.protocol !== "https:") return "";
+    if (!/(^|\.)(brickhousesecurity\.com|wialon\.com|wialon\.us)$/.test(h)) return "";
+    return u.href;
+  } catch { return ""; }
+}
 const IMPORT_TOKEN = (process.env.CREW_IMPORT_TOKEN || "").trim();
 const EST_STATUS = ["new", "sent", "won", "lost"];
 const PHOTO_DIR = path.join(DIR, "photos");
@@ -246,6 +257,24 @@ async function handle(req, res, origin, send, notify, extras) {
   if (req.method === "GET" && p === "/crew/visitors") {
     if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
     return send(res, 200, { ok: true, ...(extras && extras.visitors ? extras.visitors() : {}) }, origin), true;
+  }
+
+  // Owner-only: live truck tracking. The share link is kept on the server and only ever sent to the owner.
+  if (p === "/crew/trucks") {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    let st = {}; try { st = JSON.parse(fs.readFileSync(SET_FILE, "utf8")) || {}; } catch { /* none yet */ }
+    if (req.method === "GET") return send(res, 200, { ok: true, link: st.truckLink || "" }, origin), true;
+    if (req.method === "POST") {
+      const b = await readBody(req, 3000);
+      if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
+      const raw = str(b.link, 600);
+      const link = raw ? truckLink(raw) : "";
+      if (raw && !link) return send(res, 400, { error: "bad_truck_link" }, origin), true;
+      st.truckLink = link;
+      try { writeJson(SET_FILE, st); } catch { return send(res, 500, { error: "save_failed" }, origin), true; }
+      return send(res, 200, { ok: true, link }, origin), true;
+    }
+    return send(res, 404, { error: "not_found" }, origin), true;
   }
 
   // Owner-only: open vendor work orders (a snapshot copied from the AMH vendor portal).
