@@ -65,7 +65,8 @@ a.btn{text-decoration:none}
 .add{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border:1.5px dashed var(--moss);border-radius:10px;color:var(--pine);font-weight:700;background:#fbfaf5;cursor:pointer}
 .add input{display:none}
 .tabs{display:flex;gap:6px;background:#e9e4d6;border-radius:12px;padding:5px;margin:0 0 16px}
-.tabs button{flex:1;min-height:46px;border:0;border-radius:9px;background:none;font:inherit;font-weight:700;color:var(--pine)}
+.tabs{overflow-x:auto}
+.tabs button{white-space:nowrap;padding:0 12px;flex:1 0 auto;min-height:46px;border:0;border-radius:9px;background:none;font:inherit;font-weight:700;color:var(--pine)}
 .tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .job.new{border-left-color:var(--bark)}.job.sent{border-left-color:#9a917e}.job.won{border-left-color:var(--ok)}.job.lost{border-left-color:var(--red)}
 .job .amt{float:right;font-weight:800;font-size:1.05rem;color:var(--pine)}
@@ -73,6 +74,14 @@ a.btn{text-decoration:none}
 .pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:5px 0 12px}
 .pick button{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:600;color:var(--ink)}
 .pick button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e9e4f;margin-right:8px;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,79,.6)}100%{box-shadow:0 0 0 10px rgba(46,158,79,0)}}
+@media (prefers-reduced-motion:reduce){.live{animation:none}}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0 4px}
+.bars div{flex:1;background:var(--leaf);border-radius:3px 3px 0 0;min-height:2px}
+.bars div.lawn{background:var(--bark)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.kv:last-child{border-bottom:0}.kv span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
 @media(min-width:560px){.tiles{grid-template-columns:repeat(4,1fr)}}
 .tile{background:#f6f3ea;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -178,13 +187,14 @@ const count = j => STAGES.map(([k]) => j.photos[k].length);
 const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
 
 // Owner only: switch between the crew's jobs and the private estimate tracker.
-const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button></div>`;
+const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button><button role="tab" data-tab="vis" aria-selected="${tab === 'vis'}">Visitors</button></div>`;
 const wireTabs = () => app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; showList(); });
 
 function showList() {
   openId = null;
   if (me.role === 'owner' && tab === 'est') return showEstimates();
   if (me.role === 'owner' && tab === 'wo') return showWorkOrders();
+  if (me.role === 'owner' && tab === 'vis') return showVisitors();
   const tabs = [['all','All'],['review','Needs review'],['flagged','Flagged'],['open','In progress'],['approved','Approved']];
   const shown = jobs.filter(j => filter === 'all' || j.status === filter);
   app.innerHTML = `${me.role === 'owner' && !persistent ? '<div class="note bad"><b>Photos are not being kept permanently yet.</b> The server has no storage disk, so jobs are erased whenever the website is updated.</div>' : ''}
@@ -293,6 +303,35 @@ async function showWorkOrders() {
    : '<div class="card"><p class="mute" style="margin:0">No open work orders have been copied in yet.</p></div>'}
   <div class="bar"><a class="btn" href="https://www.amh.com/my-amh/vendor-admin-orders?tabId=AllOpen" target="_blank" rel="noopener">Open AMH portal</a></div>`;
   wireTabs();
+}
+
+// ---- Visitors (owner only): who is on the two websites right now, and how many came by ----
+let visTimer = null;
+const SITE = { tree: 'Tree site', lawn: 'Lawn site' };
+async function showVisitors(quiet) {
+  clearTimeout(visTimer);
+  if (!quiet) { app.innerHTML = `${ownerTabs()}<p class="mute">Loading visitors…</p>`; wireTabs(); }
+  let d; try { d = await call('/visitors'); } catch (e) { if (e.message === 'sign_in') return; if (!quiet) { app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); } return; }
+  if (tab !== 'vis' || !me || openId) return;
+  const t = d.today || { tree:{}, lawn:{} }, w = d.week || { tree:{}, lawn:{} }, days = d.days || [];
+  const max = Math.max(1, ...days.map(x => Math.max(x.tree.visitors, x.lawn.visitors)));
+  const list = (a, none) => a && a.length ? a.map(x => `<div class="kv"><span>${esc(x.name)}</span><b>${x.count}</b></div>`).join('') : `<p class="mute" style="margin:0">${none}</p>`;
+  const short = k => { const [y, m, dd] = k.split('-'); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month:'short', day:'numeric' }); };
+  const y = window.scrollY;
+  app.innerHTML = `${ownerTabs()}<h1>Visitors</h1><p class="mute">People on your two websites. Only you can see this. It updates by itself every 20 seconds.${d.since ? ' Counting started ' + esc(short(d.since)) + '.' : ''}</p>
+  <div class="card"><h2 style="margin-top:0"><span class="live"></span>On your sites right now: ${d.live.length}</h2>
+  ${d.live.length ? d.live.map(v => `<div class="kv" style="flex-wrap:wrap"><span style="white-space:normal;word-break:break-all"><b>${SITE[v.site] || ''}</b> ${esc(v.page)}</span><span class="mute" style="white-space:nowrap">${esc(v.device)} · ${esc(v.source)} · ${v.minutes < 1 ? 'just now' : v.minutes + ' min'}</span></div>`).join('') : '<p class="mute" style="margin:0">Nobody at the moment.</p>'}</div>
+  <div class="tiles"><div class="tile"><b>${t.tree.visitors || 0}</b><span>Tree site visitors today</span></div><div class="tile"><b>${t.lawn.visitors || 0}</b><span>Lawn site visitors today</span></div><div class="tile"><b>${w.tree.visitors || 0}</b><span>Tree site, last 7 days</span></div><div class="tile"><b>${w.lawn.visitors || 0}</b><span>Lawn site, last 7 days</span></div></div>
+  <div class="card"><h2 style="margin-top:0">Visitors per day, last 14 days</h2>
+   <div class="bars" role="img" aria-label="Visitors per day for both sites">${days.map(x => `<div title="${esc(short(x.date))}: tree ${x.tree.visitors}" style="height:${Math.round(x.tree.visitors / max * 100)}%"></div><div class="lawn" title="${esc(short(x.date))}: lawn ${x.lawn.visitors}" style="height:${Math.round(x.lawn.visitors / max * 100)}%;margin-right:4px"></div>`).join('')}</div>
+   <p class="mute" style="margin:0;font-size:.85rem">${days.length ? esc(short(days[0].date)) + ' to ' + esc(short(days[days.length - 1].date)) : ''} · <span style="color:var(--leaf)">■</span> Tree site <span style="color:var(--bark)">■</span> Lawn site</p></div>
+  ${['tree','lawn'].map(s => `<div class="card"><h2 style="margin-top:0">${SITE[s]}: last 7 days</h2><p class="mute">${w[s].visitors || 0} visitors, ${w[s].views || 0} page views</p>
+   <h3>Where they came from</h3>${list(w[s].sources, 'No visits counted yet.')}
+   <h3>Pages they looked at</h3>${list(w[s].pages, 'No visits counted yet.')}
+   <h3>What they used</h3>${list(w[s].devices, 'No visits counted yet.')}</div>`).join('')}
+  <p class="mute">A visitor is counted once per day per site. Search engine robots are left out. For town-by-town detail, Google Analytics has more.</p>`;
+  wireTabs(); if (quiet) scrollTo(0, y);
+  visTimer = setTimeout(() => { if (tab === 'vis' && me && !openId && document.visibilityState === 'visible') showVisitors(true); else if (tab === 'vis') visTimer = setTimeout(() => showVisitors(true), 20000); }, 20000);
 }
 
 function showNew() {

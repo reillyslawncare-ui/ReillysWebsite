@@ -242,6 +242,12 @@ async function handle(req, res, origin, send, notify, extras) {
     return send(res, 200, { ok: true, crew: crewStats, money }, origin), true;
   }
 
+  // Owner-only: website visitor numbers for both sites, including who is on the sites right now.
+  if (req.method === "GET" && p === "/crew/visitors") {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    return send(res, 200, { ok: true, ...(extras && extras.visitors ? extras.visitors() : {}) }, origin), true;
+  }
+
   // Owner-only: open vendor work orders (a snapshot copied from the AMH vendor portal).
   if (req.method === "GET" && p === "/crew/workorders") {
     if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
@@ -377,4 +383,4 @@ async function handle(req, res, origin, send, notify, extras) {
   return send(res, 404, { error: "not_found" }, origin), true;
 }
 
-module.exports = { handle, logEstimate, enabled: () => !!SETUP_TOKEN };
+module.exports = { handle, logEstimate, dataDir: DIR, enabled: () => !!SETUP_TOKEN };

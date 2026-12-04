@@ -14,6 +14,8 @@ const { priceEstimate, PRICES } = require("./pricing");
 const qbo = require("./quickbooks");
 const mailer = require("./email");
 const crew = require("./crew");
+const visitors = require("./visitors");
+visitors.init(crew.dataDir);
 
 const PORT = process.env.PORT || 10000;
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -152,6 +154,19 @@ const server = http.createServer(async (req, res) => {
     } : {});
     return res.end();
   }
+  // Visitor counter: both websites post a tiny "hit" here. Sent as plain text so no pre-check is needed.
+  if (req.method === "POST" && req.url === "/v/hit") {
+    let raw = "";
+    req.on("data", (c) => { raw += c; if (raw.length > 2000) req.destroy(); });
+    req.on("end", () => {
+      let body = null; try { body = JSON.parse(raw); } catch { /* ignore junk */ }
+      const vip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+      const ok = body && visitors.hit(origin, vip, req.headers["user-agent"], body);
+      res.writeHead(204, ok ? { "access-control-allow-origin": origin, "vary": "Origin", "cache-control": "no-store" } : { "cache-control": "no-store" });
+      res.end();
+    });
+    return;
+  }
   if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
     return send(res, 200, { ok: true, prices: PRICES }, origin);
   }
@@ -164,7 +179,7 @@ const server = http.createServer(async (req, res) => {
     if (origin && !ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
     try {
       const notify = mailer.configured() ? mailer.sendCrewNotice : null;
-      if (await crew.handle(req, res, origin, send, notify, { receivables: qbo.receivables })) return;
+      if (await crew.handle(req, res, origin, send, notify, { receivables: qbo.receivables, visitors: visitors.summary })) return;
     } catch (e) {
       console.error("crew failed", e.message);
       if (!res.headersSent) return send(res, 500, { error: "server_error" }, origin);
@@ -242,3 +257,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => console.log(`estimate api on ${PORT}, model ${MODEL}`));
+
+// Keep visitor counts across restarts and deploys.
+process.on("SIGTERM", () => { try { visitors.save(); } catch { /* best effort */ } process.exit(0); });
