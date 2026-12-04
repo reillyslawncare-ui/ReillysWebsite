@@ -295,17 +295,40 @@ async function handle(req, res, origin, send, notify, extras) {
     if (!customer) return send(res, 400, { error: "customer_needed" }, origin), true;
     const job = { id: id(), customer, address: str(b.address, 200), notes: str(b.notes, 500), tech: me.name,
       created: Date.now(), status: "open", photos: { before: [], during: [], after: [] }, review: null };
+    // The owner can hand a job (for example an AMH work order) to a tech by name.
+    if (me.role === "owner" && str(b.assign, 40)) {
+      job.tech = str(b.assign, 40); job.assigned = true;
+      if (day(b.day)) job.day = day(b.day);
+      const wo = str(b.wo, 30);
+      if (wo) {
+        const dup = jobs.find((j) => j.wo === wo);
+        if (dup) return send(res, 409, { error: "already_sent", job: view(dup) }, origin), true;
+        job.wo = wo;
+      }
+    }
     jobs.unshift(job);
     try { saveJobs(); } catch { jobs.shift(); return send(res, 500, { error: "save_failed" }, origin), true; }
     return send(res, 200, { ok: true, job: view(job) }, origin), true;
   }
 
-  const m = p.match(/^\/crew\/jobs\/([a-f0-9]{16})(?:\/(photos|submit|review|photo)(?:\/([a-f0-9]{16}\.jpg))?)?$/);
+  const m = p.match(/^\/crew\/jobs\/([a-f0-9]{16})(?:\/(photos|submit|review|photo|schedule)(?:\/([a-f0-9]{16}\.jpg))?)?$/);
   if (!m) return send(res, 404, { error: "not_found" }, origin), true;
   const job = jobs.find((j) => j.id === m[1]);
   if (!job) return send(res, 404, { error: "no_job" }, origin), true;
   const [, , action, file] = m;
   const editable = job.status === "open" || job.status === "flagged";
+
+  // Owner sets or changes the day a job is scheduled for, and who it is assigned to.
+  if (action === "schedule" && req.method === "POST") {
+    if (me.role !== "owner") return send(res, 403, { error: "owner_only" }, origin), true;
+    const b = await readBody(req, 2000);
+    if (!b) return send(res, 400, { error: "bad_request" }, origin), true;
+    const before = { day: job.day, tech: job.tech, assigned: job.assigned };
+    if ("day" in b) { if (day(b.day)) job.day = day(b.day); else delete job.day; }
+    if (str(b.assign, 40)) { job.tech = str(b.assign, 40); job.assigned = true; }
+    try { saveJobs(); } catch { Object.assign(job, before); return send(res, 500, { error: "save_failed" }, origin), true; }
+    return send(res, 200, { ok: true, job: view(job) }, origin), true;
+  }
 
   // Photo file
   if (action === "photo" && file) {
