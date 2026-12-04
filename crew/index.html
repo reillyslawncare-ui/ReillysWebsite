@@ -381,7 +381,7 @@ async function showVisitors(quiet) {
   const list = (a, none) => a && a.length ? a.map(x => `<div class="kv"><span>${esc(x.name)}</span><b>${x.count}</b></div>`).join('') : `<p class="mute" style="margin:0">${none}</p>`;
   const short = k => { const [y, m, dd] = k.split('-'); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month:'short', day:'numeric' }); };
   const y = window.scrollY;
-  app.innerHTML = `${ownerTabs()}<h1>Visitors</h1><p class="mute">People on your two websites. Only you can see this. It updates by itself every 20 seconds.${d.since ? ' Counting started ' + esc(short(d.since)) + '.' : ''}</p>
+  app.innerHTML = `${ownerTabs()}<h1>Visitors</h1><p class="mute">People on your two websites. Only you can see this. The numbers are from when you opened this tab. Refresh the page to update them.${d.since ? ' Counting started ' + esc(short(d.since)) + '.' : ''}</p>
   <div class="card"><h2 style="margin-top:0"><span class="live"></span>On your sites right now: ${d.live.length}</h2>
   ${d.live.length ? d.live.map(v => `<div class="kv" style="flex-wrap:wrap"><span style="white-space:normal;word-break:break-all"><b>${SITE[v.site] || ''}</b> ${esc(v.page)}</span><span class="mute" style="white-space:nowrap">${esc(v.device)} · ${esc(v.source)} · ${v.minutes < 1 ? 'just now' : v.minutes + ' min'}</span></div>`).join('') : '<p class="mute" style="margin:0">Nobody at the moment.</p>'}</div>
   <div class="tiles"><div class="tile"><b>${t.tree.visitors || 0}</b><span>Tree site visitors today</span></div><div class="tile"><b>${t.lawn.visitors || 0}</b><span>Lawn site visitors today</span></div><div class="tile"><b>${w.tree.visitors || 0}</b><span>Tree site, last 7 days</span></div><div class="tile"><b>${w.lawn.visitors || 0}</b><span>Lawn site, last 7 days</span></div></div>
@@ -394,7 +394,7 @@ async function showVisitors(quiet) {
    <h3>What they used</h3>${list(w[s].devices, 'No visits counted yet.')}</div>`).join('')}
   <p class="mute">A visitor is counted once per day per site. Search engine robots are left out. For town-by-town detail, Google Analytics has more.</p>`;
   wireTabs(); if (quiet) scrollTo(0, y);
-  visTimer = setTimeout(() => { if (tab === 'vis' && me && !openId && document.visibilityState === 'visible') showVisitors(true); else if (tab === 'vis') visTimer = setTimeout(() => showVisitors(true), 20000); }, 20000);
+  // Live auto-refresh is off at the owner's request: numbers load when the tab opens or the page is refreshed.
 }
 
 function showNew() {
