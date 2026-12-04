@@ -206,7 +206,7 @@ const when = t => new Date(t).toLocaleDateString(undefined, { month:'short', day
 const ownerTabs = () => me.role !== 'owner' ? '' : `<div class="tabs" role="tablist"><button role="tab" data-tab="jobs" aria-selected="${tab === 'jobs'}">Jobs</button><button role="tab" data-tab="est" aria-selected="${tab === 'est'}">Estimates</button><button role="tab" data-tab="wo" aria-selected="${tab === 'wo'}">Work orders</button><button role="tab" data-tab="vis" aria-selected="${tab === 'vis'}">Visitors</button><button role="tab" data-tab="trk" aria-selected="${tab === 'trk'}">Trucks</button></div>`;
 const wireTabs = () => app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; showList(); });
 
-function showList() {
+function showList(quiet) {
   openId = null;
   if (me.role === 'owner' && tab === 'est') return showEstimates();
   if (me.role === 'owner' && tab === 'wo') return showWorkOrders();
@@ -227,13 +227,17 @@ function showList() {
   $('wkPrev').onclick = () => { weekOff--; showList(); }; $('wkNext').onclick = () => { weekOff++; showList(); };
   $('newBtn').onclick = showNew;
   wireTabs();
-  if (me.role === 'owner') loadDash();
+  if (me.role === 'owner') { if (quiet && dashData) paintDash(dashData); else loadDash(); }
 }
 
 // Owner only. The server refuses this for anyone signed in with the crew passcode.
 const usd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let dashData = null;
 async function loadDash() {
   let d; try { d = await call('/owner/summary'); } catch { return; }
+  dashData = d; paintDash(d);
+}
+function paintDash(d) {
   const box = $('dash'); if (!box) return;
   const c = d.crew, m = d.money;
   const money = !m.connected ? '<p class="mute" style="margin:0">QuickBooks is not connected yet, so what customers owe you can\'t be shown here.</p>'
@@ -253,10 +257,13 @@ const ELABEL = { new:'To send', sent:'Waiting on customer', won:'Won', lost:'Los
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const due = e => e.followUp && e.followUp <= today() && (e.status === 'new' || e.status === 'sent');
 const nice = d => { const [y, m, dd] = d.split('-'); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month:'short', day:'numeric' }); };
-async function showEstimates(msg) {
-  app.innerHTML = `${ownerTabs()}<p class="mute">Loading estimates…</p>`; wireTabs();
-  try { ests = (await call('/estimates')).estimates; } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
+async function showEstimates(msg, quiet) {
+  if (!quiet) { app.innerHTML = `${ownerTabs()}<p class="mute">Loading estimates…</p>`; wireTabs(); }
+  let fresh; try { fresh = (await call('/estimates')).estimates; } catch (e) { if (e.message === 'sign_in' || quiet) return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
   if (tab !== 'est' || !me) return;
+  if (quiet && !autoOk()) return;
+  if (!changed('est', fresh, quiet)) return;
+  ests = fresh; const y = scrollY;
   const open = ests.filter(e => e.status === 'new' || e.status === 'sent');
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
   const won = ests.filter(e => e.status === 'won' && (e.statusAt || e.updated || e.created) >= month.getTime());
@@ -274,6 +281,7 @@ async function showEstimates(msg) {
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { efilter = b.dataset.f; showEstimates(); });
   app.querySelectorAll('.job').forEach(b => b.onclick = () => showEst(b.dataset.id));
   $('newEst').onclick = () => showEst(null);
+  if (quiet) scrollTo(0, y);
 }
 function showEst(id) {
   const e = id ? ests.find(x => x.id === id) : { status: 'new' };
@@ -309,11 +317,14 @@ function showEst(id) {
 }
 
 // ---- Work orders (owner only): open AMH vendor work orders, copied in from the AMH portal ----
-async function showWorkOrders() {
-  app.innerHTML = `${ownerTabs()}<p class="mute">Loading work orders…</p>`; wireTabs();
-  let d; try { d = await call('/workorders'); } catch (e) { if (e.message === 'sign_in') return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
+async function showWorkOrders(quiet) {
+  if (!quiet) { app.innerHTML = `${ownerTabs()}<p class="mute">Loading work orders…</p>`; wireTabs(); }
+  let d; try { d = await call('/workorders'); } catch (e) { if (e.message === 'sign_in' || quiet) return; app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); return; }
   try { await refresh(); } catch { /* keep the list we have */ }
   if (tab !== 'wo' || !me) return;
+  if (quiet && !autoOk()) return;
+  if (!changed('wo', [d, jobs], quiet)) return;
+  const y = scrollY;
   const names = [...new Set(jobs.map(j => j.tech).filter(n => n && !same(n, 'owner')))].slice(0, 30);
   const sent = n => jobs.find(j => j.wo === n);
   const o = d.orders, n = re => o.filter(x => re.test(x.status)).length;
@@ -328,6 +339,7 @@ async function showWorkOrders() {
   <div class="bar"><a class="btn" href="https://www.amh.com/my-amh/vendor-admin-orders?tabId=AllOpen" target="_blank" rel="noopener">Open AMH portal</a></div>`;
   wireTabs();
   app.querySelectorAll('[data-openjob]').forEach(b => b.onclick = () => { tab = 'jobs'; showJob(b.dataset.openjob); });
+  if (quiet) scrollTo(0, y);
   app.querySelectorAll('[data-send]').forEach(b => b.onclick = () => {
     const x = o.find(w => w.number === b.dataset.send); if (!x) return;
     const box = b.parentElement;
@@ -376,12 +388,14 @@ async function showVisitors(quiet) {
   if (!quiet) { app.innerHTML = `${ownerTabs()}<p class="mute">Loading visitors…</p>`; wireTabs(); }
   let d; try { d = await call('/visitors'); } catch (e) { if (e.message === 'sign_in') return; if (!quiet) { app.innerHTML = `${ownerTabs()}<div class="note bad">${say(e.message)}</div>`; wireTabs(); } return; }
   if (tab !== 'vis' || !me || openId) return;
+  if (quiet && !autoOk()) return;
+  if (!changed('vis', d, quiet)) return;
   const t = d.today || { tree:{}, lawn:{} }, w = d.week || { tree:{}, lawn:{} }, days = d.days || [];
   const max = Math.max(1, ...days.map(x => Math.max(x.tree.visitors, x.lawn.visitors)));
   const list = (a, none) => a && a.length ? a.map(x => `<div class="kv"><span>${esc(x.name)}</span><b>${x.count}</b></div>`).join('') : `<p class="mute" style="margin:0">${none}</p>`;
   const short = k => { const [y, m, dd] = k.split('-'); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month:'short', day:'numeric' }); };
   const y = window.scrollY;
-  app.innerHTML = `${ownerTabs()}<h1>Visitors</h1><p class="mute">People on your two websites. Only you can see this. The numbers are from when you opened this tab. Refresh the page to update them.${d.since ? ' Counting started ' + esc(short(d.since)) + '.' : ''}</p>
+  app.innerHTML = `${ownerTabs()}<h1>Visitors</h1><p class="mute">People on your two websites. Only you can see this. It updates by itself every 2 seconds.${d.since ? ' Counting started ' + esc(short(d.since)) + '.' : ''}</p>
   <div class="card"><h2 style="margin-top:0"><span class="live"></span>On your sites right now: ${d.live.length}</h2>
   ${d.live.length ? d.live.map(v => `<div class="kv" style="flex-wrap:wrap"><span style="white-space:normal;word-break:break-all"><b>${SITE[v.site] || ''}</b> ${esc(v.page)}</span><span class="mute" style="white-space:nowrap">${esc(v.device)} · ${esc(v.source)} · ${v.minutes < 1 ? 'just now' : v.minutes + ' min'}</span></div>`).join('') : '<p class="mute" style="margin:0">Nobody at the moment.</p>'}</div>
   <div class="tiles"><div class="tile"><b>${t.tree.visitors || 0}</b><span>Tree site visitors today</span></div><div class="tile"><b>${t.lawn.visitors || 0}</b><span>Lawn site visitors today</span></div><div class="tile"><b>${w.tree.visitors || 0}</b><span>Tree site, last 7 days</span></div><div class="tile"><b>${w.lawn.visitors || 0}</b><span>Lawn site, last 7 days</span></div></div>
@@ -394,8 +408,31 @@ async function showVisitors(quiet) {
    <h3>What they used</h3>${list(w[s].devices, 'No visits counted yet.')}</div>`).join('')}
   <p class="mute">A visitor is counted once per day per site. Search engine robots are left out. For town-by-town detail, Google Analytics has more.</p>`;
   wireTabs(); if (quiet) scrollTo(0, y);
-  // Live auto-refresh is off at the owner's request: numbers load when the tab opens or the page is refreshed.
 }
+
+// ---- Auto-refresh (owner only): the open tab reloads from the server every 2 seconds while the page is on screen.
+// It pauses while a job, an estimate or any form is open, so nothing you are typing gets wiped, and it only redraws when something changed.
+// The Trucks tab is left alone: the BrickHouse map moves the trucks by itself, and reloading it would reset the map.
+const AUTO_MS = 2000, sigs = {};
+function changed(key, data, quiet) { const s = JSON.stringify(data); if (quiet && sigs[key] === s) return false; sigs[key] = s; return true; }
+const autoOk = () => me && me.role === 'owner' && !openId && document.visibilityState === 'visible' && app.querySelector('.tabs') && !app.querySelector('form');
+let ticking = false;
+async function tick() {
+  if (ticking || !autoOk()) return;
+  ticking = true;
+  try {
+    if (tab === 'jobs') {
+      const [r, s] = await Promise.all([call('/jobs'), call('/owner/summary').catch(() => null)]);
+      if (tab !== 'jobs' || !autoOk() || !changed('jobs', [r.jobs, s && s.crew, s && s.money], true)) return;
+      jobs = r.jobs; me = r.me; persistent = r.persistent; if (s) dashData = s;
+      const y = scrollY; showList(true); scrollTo(0, y);
+    } else if (tab === 'est') await showEstimates(null, true);
+    else if (tab === 'wo') await showWorkOrders(true);
+    else if (tab === 'vis') await showVisitors(true);
+  } catch { /* try again on the next tick */ } finally { ticking = false; }
+}
+setInterval(tick, AUTO_MS);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); });
 
 function showNew() {
   app.innerHTML = `<h1>New job</h1>
