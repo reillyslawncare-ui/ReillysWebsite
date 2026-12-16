@@ -88,7 +88,6 @@ async function sendEstimateEmail(contact, ai, price, notes) {
     const to = { email: contact.email };
     if (contact.name) to.name = contact.name;
     const personalization = { to: [to] };
-    if (OWNER && OWNER.toLowerCase() !== contact.email.toLowerCase()) personalization.bcc = [{ email: OWNER }];
     await send({
       personalizations: [personalization],
       from, subject,
@@ -98,18 +97,46 @@ async function sendEstimateEmail(contact, ai, price, notes) {
       ],
     });
     console.log("mail: estimate emailed to customer", JSON.stringify({ to: contact.email }));
-  } else if (OWNER) {
-    // No customer email on file -- just make sure the owner still sees the lead.
-    const body = estimateText(contact, ai, price, notes) +
-      `\n\nPhone: ${contact.phone || "n/a"}\nAddress: ${contact.address || "n/a"}\nNotes: ${notes || "none"}` +
-      `\n\n(No email address was given, so nothing was sent to the customer.)`;
-    await send({
-      personalizations: [{ to: [{ email: OWNER }] }],
-      from, subject: `New instant quote (no customer email) — ${subject}`,
-      content: [{ type: "text/plain", value: body }],
-    });
-    console.log("mail: owner notified, no customer email given");
   }
+}
+
+// Owner copy of every website instant-estimate lead, with the customer's tree photos attached.
+// photos: data URLs (data:image/jpeg;base64,...) exactly as the customer uploaded them.
+async function sendOwnerLead(contact, ai, price, notes, photos, service) {
+  if (!configured() || !OWNER || !contact) return;
+  const ok = price && price.ok;
+  const lines = [
+    `New website instant estimate${ok ? "" : " (could not be priced automatically - needs a look)"}`,
+    ``,
+    `Name: ${contact.name || "n/a"}`,
+    `Phone: ${contact.phone || "n/a"}`,
+    `Email: ${contact.email || "n/a (nothing was sent to the customer)"}`,
+    `Address: ${contact.address || "n/a"}`,
+    `Service: ${service === "trimming" ? "Tree trimming" : "Tree removal"}${ok && price.includeStump ? " + stump grinding" : ""}`,
+    ``,
+    ...(ok ? [...rows(price).map((r) => `${r[0]}: ${money(r[1])}`), `Estimated total: ${money(price.total)}`] : []),
+    ai && ai.height_ft ? `Tree: about ${ai.height_ft} ft tall, ${ai.trunk_diameter_in || "?"} in trunk${ai.species_guess && ai.species_guess !== "unknown" ? ", " + ai.species_guess : ""}` : "",
+    ai && ai.summary ? `Notes from the photo check: ${ai.summary}` : "",
+    `Customer notes: ${notes || "none"}`,
+    ``,
+    `The customer's photos are attached.`,
+  ].filter((l) => l !== "").join("\n");
+  const attachments = (photos || []).map((p, i) => {
+    const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/.exec(p || "");
+    if (!m) return null;
+    const ext = m[2] === "jpeg" ? "jpg" : m[2];
+    return { content: m[3], type: m[1], filename: `tree-photo-${i + 1}.${ext}`, disposition: "attachment" };
+  }).filter(Boolean);
+  const payload = {
+    personalizations: [{ to: [{ email: OWNER }] }],
+    from: { email: FROM, name: FROM_NAME },
+    subject: `New instant estimate - ${contact.name || "website lead"}${ok ? " - " + money(price.total) : ""}`,
+    content: [{ type: "text/plain", value: lines }],
+  };
+  if (attachments.length) payload.attachments = attachments;
+  if (contact.email) payload.reply_to = { email: contact.email, name: contact.name || undefined };
+  await send(payload);
+  console.log("mail: owner lead sent", JSON.stringify({ photos: attachments.length }));
 }
 
 // Tells the owner that a tech sent a job's photos in for review. No photos are attached;
@@ -129,4 +156,4 @@ async function sendCrewNotice(job) {
   });
 }
 
-module.exports = { sendEstimateEmail, sendCrewNotice, configured };
+module.exports = { sendEstimateEmail, sendOwnerLead, sendCrewNotice, configured };

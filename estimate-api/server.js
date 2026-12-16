@@ -212,7 +212,7 @@ const server = http.createServer(async (req, res) => {
     const service = input.service === "trimming" ? "trimming" : "removal";
     const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "", service);
     const price = priceEstimate(ai, { stump: !!input.stump, service });
-    // Email the customer their estimate (with a copy to the owner), and/or put it in QuickBooks
+    // Email the customer their estimate (the owner gets a separate copy with the photos), and/or put it in QuickBooks
     // if that's connected. Neither ever blocks the customer from seeing their price.
     const c = input.contact && typeof input.contact === "object" ? input.contact : null;
     if (c) {
@@ -224,9 +224,13 @@ const server = http.createServer(async (req, res) => {
         if (qbo.configured() && service === "removal") { // QuickBooks drafts are set up for removal only
           qbo.createDraftEstimate(contact, ai, price, notes).catch((e) => console.error("qbo: draft estimate failed", e.message));
         }
-        if (mailer.configured()) {
+        if (mailer.configured() && contact.email) {
           mailer.sendEstimateEmail(contact, ai, price, notes).catch((e) => console.error("mail: send failed", e.message));
         }
+      }
+      // Owner gets every lead by email, with the customer's photos attached.
+      if (contact.name && mailer.configured()) {
+        mailer.sendOwnerLead(contact, ai, price, notes, photos, service).catch((e) => console.error("mail: owner lead failed", e.message));
       }
       // Keep a copy in the owner's private estimate list (crew app, owner side only).
       if (contact.name) {
