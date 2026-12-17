@@ -25,7 +25,16 @@ const MAX_PHOTOS = 3;
 const MAX_PHOTO_BYTES = 2_500_000; // base64 length per photo (~1.8 MB image)
 const ORIGINS = (process.env.ALLOWED_ORIGINS ||
   "https://www.reillys-tree-services.com,https://reillys-tree-services.com,https://reillys-tree-service.onrender.com")
-  .split(",").map((s) => s.trim()).filter(Boolean);
+  .split(",").map((s) => s.trim()).filter(Boolean)
+  .concat(["https://www.reillys-lawn-care.com", "https://reillys-lawn-care.com", "https://reillys-lawn-care.onrender.com"]);
+
+// Lawn care online booking (reillys-lawn-care.com). Prices per mow by lot size.
+const LAWN_LOTS = {
+  half: { label: "Up to 1/2 acre", price: 65 },
+  acre: { label: "1/2 to 1 acre", price: 95 },
+  big: { label: "Over 1 acre", price: null }, // custom quote
+};
+const LAWN_FREQ = { weekly: "Weekly", biweekly: "Every 2 weeks", once: "One-time cut" };
 
 const ipHits = new Map();
 let day = new Date().toDateString();
@@ -185,6 +194,42 @@ const server = http.createServer(async (req, res) => {
       if (!res.headersSent) return send(res, 500, { error: "server_error" }, origin);
       return;
     }
+  }
+  // Lawn care booking request from reillys-lawn-care.com (sent as text/plain JSON, no pre-check needed).
+  if (req.method === "POST" && req.url === "/lawn/book") {
+    if (!ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);
+    let raw = "";
+    for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { error: "too_big" }, origin); }
+    let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { error: "bad_request" }, origin); }
+    const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    const lot = LAWN_LOTS[b.lot] ? b.lot : "";
+    const freq = LAWN_FREQ[b.freq] ? b.freq : "";
+    const bk = {
+      name: str(b.name, 100), phone: str(b.phone, 30), email: str(b.email, 100), address: str(b.address, 300),
+      lot, lotLabel: lot ? LAWN_LOTS[lot].label : "", price: lot ? LAWN_LOTS[lot].price : null,
+      freq, freqLabel: freq ? LAWN_FREQ[freq] : "",
+      property: str(b.property, 40), start: str(b.start, 40),
+      extras: Array.isArray(b.extras) ? b.extras.filter((x) => typeof x === "string").map((x) => x.slice(0, 60)).slice(0, 10) : [],
+      notes: str(b.notes, 800),
+    };
+    if (bk.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(bk.email)) bk.email = "";
+    if (!bk.name || !bk.phone || !bk.address || !lot || !freq) return send(res, 400, { error: "missing" }, origin);
+    const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    if (limited(ip)) return send(res, 429, { error: "busy" }, origin);
+    if (!mailer.configured()) return send(res, 503, { error: "not_configured" }, origin);
+    try {
+      await mailer.sendLawnBooking(bk);
+    } catch (e) {
+      console.error("lawn booking mail failed", e.message);
+      return send(res, 502, { error: "mail_failed" }, origin);
+    }
+    try {
+      crew.logEstimate({ customer: bk.name, phone: bk.phone, email: bk.email, address: bk.address,
+        job: `Lawn mowing - ${bk.freqLabel}, ${bk.lotLabel}` + (bk.extras.length ? ` + ${bk.extras.join(", ")}` : ""),
+        amount: bk.price || 0, status: "new", notes: "Lawn care website booking. " + bk.notes });
+    } catch (e) { console.error("lawn booking log failed", e.message); }
+    console.log("lawn booking", JSON.stringify({ lot, freq, extras: bk.extras.length }));
+    return send(res, 200, { ok: true }, origin);
   }
   if (req.method !== "POST" || req.url !== "/api/estimate") return send(res, 404, { error: "not_found" }, origin);
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: "forbidden" }, origin);

@@ -156,4 +156,59 @@ async function sendCrewNotice(job) {
   });
 }
 
-module.exports = { sendEstimateEmail, sendOwnerLead, sendCrewNotice, configured };
+
+// Lawn care website booking: owner gets the request; the customer gets a short confirmation if they gave an email.
+async function sendLawnBooking(b) {
+  if (!configured() || !OWNER) throw new Error("mail_not_configured");
+  const from = { email: FROM, name: "Reilly's Lawn Care" };
+  const priceLine = b.price ? `$${b.price} per mow` : "Custom quote (over 1 acre)";
+  const lines = [
+    "New lawn care booking request from reillys-lawn-care.com",
+    "",
+    `Name: ${b.name}`,
+    `Phone: ${b.phone}`,
+    `Email: ${b.email || "n/a"}`,
+    `Address: ${b.address}`,
+    `Property: ${b.property || "n/a"}`,
+    `Lot size: ${b.lotLabel}`,
+    `How often: ${b.freqLabel}`,
+    `Price: ${priceLine}`,
+    `Wanted start: ${b.start || "as soon as possible"}`,
+    `Extra services to quote: ${b.extras.length ? b.extras.join(", ") : "none"}`,
+    `Notes: ${b.notes || "none"}`,
+    "",
+    "Call or text them to confirm the first cut.",
+  ].join("\n");
+  const owner = {
+    personalizations: [{ to: [{ email: OWNER }] }],
+    from, subject: `Lawn booking - ${b.name} - ${b.freqLabel}, ${priceLine}`,
+    content: [{ type: "text/plain", value: lines }],
+  };
+  if (b.email) owner.reply_to = { email: b.email, name: b.name };
+  await send(owner);
+  if (b.email) {
+    const body = [
+      `Hi ${b.name},`,
+      "",
+      "Thanks for booking with Reilly's Lawn Care. We got your request:",
+      "",
+      `Address: ${b.address}`,
+      `Lot size: ${b.lotLabel}`,
+      `How often: ${b.freqLabel}`,
+      `Price: ${priceLine}`,
+      b.extras.length ? `Also quoting: ${b.extras.join(", ")}` : "",
+      "",
+      "Brandon will call or text you shortly to confirm your first cut. Nothing is charged until the work is done.",
+      "Questions? Call or text 615-801-2496.",
+      "",
+      "- Reilly's Lawn Care",
+    ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+    await send({
+      personalizations: [{ to: [{ email: b.email, name: b.name }] }],
+      from, subject: "Your lawn care request - Reilly's Lawn Care",
+      content: [{ type: "text/plain", value: body }],
+    }).catch((e) => console.error("mail: lawn customer confirm failed", e.message));
+  }
+}
+
+module.exports = { sendLawnBooking, sendEstimateEmail, sendOwnerLead, sendCrewNotice, configured };
