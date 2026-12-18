@@ -7,10 +7,12 @@
 // small trees top out about $415–$500, medium about $790–$900, large about $1,800.
 
 const PRICES = {
+  // Tree removal everywhere except LOW_PRICE_AREAS: HIGH end of published Nashville prices.
+  // (Previously typical/average: 425 / 875 / 2150.)
   removal: {
-    small: 425,   // under 30 ft
-    medium: 875,  // 30–60 ft
-    large: 2150,  // 60–80 ft
+    small: 450,   // under 30 ft
+    medium: 1000, // 30–60 ft
+    large: 2200,  // 60–80 ft
   },
   // LOW-end removal prices, used only for addresses in LOW_PRICE_AREAS below.
   removalLow: {
@@ -56,8 +58,8 @@ const PRICES = {
 // Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141", "42101", "42102", "42103", "42104"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "bowling green"],
+  zips: ["37188", "37049", "37148", "37141", "37172", "42101", "42102", "42103", "42104"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "bowling green"],
 };
 
 function isLowPriceArea(address) {
