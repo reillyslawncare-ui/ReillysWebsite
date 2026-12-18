@@ -70,8 +70,8 @@ const LOW_PRICE_AREAS = {
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
 // and at the high prices (PRICES.trimming) everywhere else.
 const MEDIUM_TRIM_AREAS = {
-  zips: ["37188", "37141", "37049", "37148", "37172", "42101", "42102", "42103", "42104"],
-  towns: ["white house", "orlinda", "cross plains", "portland", "springfield", "bowling green"],
+  zips: ["37188", "37141", "37049", "37148", "37172", "42101", "42102", "42103", "42104", "37040", "37041", "37042", "37043", "37044"],
+  towns: ["white house", "orlinda", "cross plains", "portland", "springfield", "bowling green", "clarksville"],
 };
 
 function inArea(address, area) {
