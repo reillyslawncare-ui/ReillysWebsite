@@ -63,15 +63,16 @@ const PRICES = {
 // Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141", "37172"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "springfield"],
+  zips: ["37188", "37049", "37148", "37141", "37172", "37115", "37116"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "madison, tn", "madison tn", "madison, tennessee"],
 };
 
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
 // and at the high prices (PRICES.trimming) everywhere else.
 const MEDIUM_TRIM_AREAS = {
-  zips: ["37188", "37141", "37049", "37148", "37172", "42101", "42102", "42103", "42104", "37040", "37041", "37042", "37043", "37044"],
-  towns: ["white house", "orlinda", "cross plains", "portland", "springfield", "bowling green", "clarksville"],
+  zips: ["37188", "37141", "37049", "37148", "37172", "42101", "42102", "42103", "42104", "37040", "37041", "37042", "37043", "37044", "37115", "37116"],
+  // "madison" is matched only with TN after it, so a Madison St/Ave address elsewhere doesn't count.
+  towns: ["white house", "orlinda", "cross plains", "portland", "springfield", "bowling green", "clarksville", "madison, tn", "madison tn", "madison, tennessee"],
 };
 
 function inArea(address, area) {
