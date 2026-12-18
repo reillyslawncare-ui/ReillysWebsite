@@ -63,8 +63,8 @@ const PRICES = {
 // Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141"],
-  towns: ["white house", "cross plains", "portland", "orlinda"],
+  zips: ["37188", "37049", "37148", "37141", "37172"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "springfield"],
 };
 
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
