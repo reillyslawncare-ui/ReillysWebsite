@@ -12,6 +12,12 @@ const PRICES = {
     medium: 875,  // 30–60 ft
     large: 2150,  // 60–80 ft
   },
+  // LOW-end removal prices, used only for addresses in LOW_PRICE_AREAS below.
+  removalLow: {
+    small: 380,   // under 30 ft
+    medium: 745,  // 30–60 ft
+    large: 2130,  // 60–80 ft
+  },
   // Trees taller than this (in feet) get "we need to see this one" instead of a price.
   maxQuoteHeightFt: 80,
 
@@ -47,6 +53,21 @@ const PRICES = {
   trimMinimum: 250,
 };
 
+// Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
+// these ZIP codes or towns. Trimming is not affected.
+const LOW_PRICE_AREAS = {
+  zips: ["37188", "37049", "37148", "37141", "42101", "42102", "42103", "42104"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "bowling green"],
+};
+
+function isLowPriceArea(address) {
+  if (typeof address !== "string" || !address.trim()) return false;
+  const a = address.toLowerCase();
+  const zips = a.match(/\b\d{5}\b/g) || [];
+  if (zips.some((z) => LOW_PRICE_AREAS.zips.includes(z))) return true;
+  return LOW_PRICE_AREAS.towns.some((t) => a.includes(t));
+}
+
 const ADDER_LABELS = {
   nearStructure: "Close to a house or structure",
   powerLines: "Near power lines",
@@ -62,7 +83,7 @@ function roundTo(n, step = 25) {
 /**
  * ai: { is_tree, height_ft, trunk_diameter_in, near_structure, power_lines,
  *       limited_access, dead_or_hazard, confidence }
- * opts: { stump: boolean, service: "removal" | "trimming" }
+ * opts: { stump: boolean, service: "removal" | "trimming", address: string }
  */
 function priceEstimate(ai, opts = {}) {
   if (opts.service === "trimming") return priceTrim(ai);
@@ -75,7 +96,8 @@ function priceEstimate(ai, opts = {}) {
   if (ai.confidence === "low") return { ok: false, reason: "low_confidence" };
 
   const size = h < 30 ? "small" : h < 60 ? "medium" : "large";
-  const base = PRICES.removal[size];
+  const lowArea = isLowPriceArea(opts.address);
+  const base = (lowArea ? PRICES.removalLow : PRICES.removal)[size];
 
   const applied = [];
   const flags = {
@@ -103,6 +125,7 @@ function priceEstimate(ai, opts = {}) {
     work: removal,
     size,
     base,
+    lowArea,
     adders: applied,
     removal,
     stumpPrice,
@@ -138,4 +161,4 @@ function priceTrim(ai) {
   return { ok: true, service: "trimming", size, base, adders: applied, work, stumpPrice: 0, includeStump: false, total: work };
 }
 
-module.exports = { PRICES, priceEstimate };
+module.exports = { PRICES, priceEstimate, isLowPriceArea };

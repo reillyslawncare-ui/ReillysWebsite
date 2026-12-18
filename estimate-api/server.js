@@ -256,7 +256,8 @@ const server = http.createServer(async (req, res) => {
   try {
     const service = input.service === "trimming" ? "trimming" : "removal";
     const ai = await analyze(photos, typeof input.notes === "string" ? input.notes : "", service);
-    const price = priceEstimate(ai, { stump: !!input.stump, service });
+    const addr = input.contact && typeof input.contact.address === "string" ? input.contact.address : "";
+    const price = priceEstimate(ai, { stump: !!input.stump, service, address: addr });
     // Email the customer their estimate (the owner gets a separate copy with the photos), and/or put it in QuickBooks
     // if that's connected. Neither ever blocks the customer from seeing their price.
     const c = input.contact && typeof input.contact === "object" ? input.contact : null;
