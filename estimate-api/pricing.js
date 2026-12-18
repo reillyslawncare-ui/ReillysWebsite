@@ -63,15 +63,15 @@ const PRICES = {
 // Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141", "42101", "42102", "42103", "42104"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "bowling green"],
+  zips: ["37188", "37049", "37148", "37141"],
+  towns: ["white house", "cross plains", "portland", "orlinda"],
 };
 
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
 // and at the high prices (PRICES.trimming) everywhere else.
 const MEDIUM_TRIM_AREAS = {
-  zips: ["37188", "37141", "37049", "37148", "37172"],
-  towns: ["white house", "orlinda", "cross plains", "portland", "springfield"],
+  zips: ["37188", "37141", "37049", "37148", "37172", "42101", "42102", "42103", "42104"],
+  towns: ["white house", "orlinda", "cross plains", "portland", "springfield", "bowling green"],
 };
 
 function inArea(address, area) {
