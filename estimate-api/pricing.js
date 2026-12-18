@@ -7,12 +7,11 @@
 // small trees top out about $415–$500, medium about $790–$900, large about $1,800.
 
 const PRICES = {
-  // Tree removal everywhere except LOW_PRICE_AREAS: HIGH end of published Nashville prices.
-  // (Previously typical/average: 425 / 875 / 2150.)
+  // Tree removal everywhere except LOW_PRICE_AREAS: typical (average) Nashville prices.
   removal: {
-    small: 450,   // under 30 ft
-    medium: 1000, // 30–60 ft
-    large: 2200,  // 60–80 ft
+    small: 425,   // under 30 ft
+    medium: 875,  // 30–60 ft
+    large: 2150,  // 60–80 ft
   },
   // LOW-end removal prices, used only for addresses in LOW_PRICE_AREAS below.
   removalLow: {
@@ -53,22 +52,37 @@ const PRICES = {
     deadOrHazard: 0.10,    // lots of dead, broken or hanging limbs
   },
   trimMinimum: 250,
+  // MEDIUM trimming prices, used only for addresses in MEDIUM_TRIM_AREAS below.
+  trimmingMedium: {
+    small: 375,   // under 30 ft
+    medium: 700,  // 30–60 ft
+    large: 1500,  // 60–80 ft
+  },
 };
 
 // Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141", "37172", "42101", "42102", "42103", "42104"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "bowling green"],
+  zips: ["37188", "37049", "37148", "37141", "42101", "42102", "42103", "42104"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "bowling green"],
 };
 
-function isLowPriceArea(address) {
+// Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
+// and at the high prices (PRICES.trimming) everywhere else.
+const MEDIUM_TRIM_AREAS = {
+  zips: ["37188", "37141", "37049", "37148", "37172"],
+  towns: ["white house", "orlinda", "cross plains", "portland", "springfield"],
+};
+
+function inArea(address, area) {
   if (typeof address !== "string" || !address.trim()) return false;
   const a = address.toLowerCase();
   const zips = a.match(/\b\d{5}\b/g) || [];
-  if (zips.some((z) => LOW_PRICE_AREAS.zips.includes(z))) return true;
-  return LOW_PRICE_AREAS.towns.some((t) => a.includes(t));
+  if (zips.some((z) => area.zips.includes(z))) return true;
+  return area.towns.some((t) => a.includes(t));
 }
+const isLowPriceArea = (address) => inArea(address, LOW_PRICE_AREAS);
+const isMediumTrimArea = (address) => inArea(address, MEDIUM_TRIM_AREAS);
 
 const ADDER_LABELS = {
   nearStructure: "Close to a house or structure",
@@ -88,7 +102,7 @@ function roundTo(n, step = 25) {
  * opts: { stump: boolean, service: "removal" | "trimming", address: string }
  */
 function priceEstimate(ai, opts = {}) {
-  if (opts.service === "trimming") return priceTrim(ai);
+  if (opts.service === "trimming") return priceTrim(ai, opts.address);
   if (!ai || !ai.is_tree) {
     return { ok: false, reason: "no_tree" };
   }
@@ -137,14 +151,14 @@ function priceEstimate(ai, opts = {}) {
 }
 
 // Tree trimming: same size groups as removal, priced from PRICES.trimming.
-function priceTrim(ai) {
+function priceTrim(ai, address) {
   if (!ai || !ai.is_tree) return { ok: false, reason: "no_tree" };
   const h = Number(ai.height_ft) || 0;
   if (h > PRICES.maxQuoteHeightFt) return { ok: false, reason: "too_large" };
   if (ai.confidence === "low") return { ok: false, reason: "low_confidence" };
 
   const size = h < 30 ? "small" : h < 60 ? "medium" : "large";
-  const base = PRICES.trimming[size];
+  const base = (isMediumTrimArea(address) ? PRICES.trimmingMedium : PRICES.trimming)[size];
   const flags = {
     nearStructure: !!ai.near_structure,
     powerLines: !!ai.power_lines,
@@ -163,4 +177,4 @@ function priceTrim(ai) {
   return { ok: true, service: "trimming", size, base, adders: applied, work, stumpPrice: 0, includeStump: false, total: work };
 }
 
-module.exports = { PRICES, priceEstimate, isLowPriceArea };
+module.exports = { PRICES, priceEstimate, isLowPriceArea, isMediumTrimArea };
