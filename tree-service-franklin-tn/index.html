@@ -25,6 +25,11 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-0LGQLDNQ0Y');
+  gtag('config', 'AW-18610005952');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"]');
+    if (a) gtag('event', 'conversion', { send_to: 'AW-18610005952/R-AhCLj5-tAdEMDP-KlF' });
+  });
   // Count taps on the phone number and text buttons
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="sms:"]');
