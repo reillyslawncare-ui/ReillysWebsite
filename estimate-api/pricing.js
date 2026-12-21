@@ -60,11 +60,13 @@ const PRICES = {
   },
 };
 
-// Tree REMOVAL is quoted at the low prices above when the customer's address is in one of
+// Tree REMOVAL (incl. Nashville) is quoted at the low prices above when the customer's address is in one of
 // these ZIP codes or towns. Trimming is not affected.
 const LOW_PRICE_AREAS = {
-  zips: ["37188", "37049", "37148", "37141", "37172", "37115", "37116"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "madison, tn", "madison tn", "madison, tennessee"],
+  zips: ["37188", "37049", "37148", "37141", "37172", "37115", "37116",
+    // Nashville ZIPs
+    "37201", "37202", "37203", "37204", "37205", "37206", "37207", "37208", "37209", "37210", "37211", "37212", "37213", "37214", "37215", "37216", "37217", "37218", "37219", "37220", "37221", "37228", "37240"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "madison, tn", "madison tn", "madison, tennessee", "nashville"],
 };
 
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
