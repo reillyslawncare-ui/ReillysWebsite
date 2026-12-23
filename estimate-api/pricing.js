@@ -65,8 +65,12 @@ const PRICES = {
 const LOW_PRICE_AREAS = {
   zips: ["37188", "37049", "37148", "37141", "37172", "37115", "37116",
     // Nashville ZIPs
-    "37201", "37202", "37203", "37204", "37205", "37206", "37207", "37208", "37209", "37210", "37211", "37212", "37213", "37214", "37215", "37216", "37217", "37218", "37219", "37220", "37221", "37228", "37240"],
-  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "madison, tn", "madison tn", "madison, tennessee", "nashville"],
+    "37201", "37202", "37203", "37204", "37205", "37206", "37207", "37208", "37209", "37210", "37211", "37212", "37213", "37214", "37215", "37216", "37217", "37218", "37219", "37220", "37221", "37228", "37240",
+    // Franklin, KENTUCKY (not Franklin, TN, which stays at typical prices)
+    "42134", "42135"],
+  towns: ["white house", "cross plains", "portland", "orlinda", "springfield", "madison, tn", "madison tn", "madison, tennessee", "nashville",
+    // "franklin" is matched only with KY after it, so Franklin, TN does not count.
+    "franklin, ky", "franklin ky", "franklin, kentucky", "franklin kentucky"],
 };
 
 // Tree TRIMMING is quoted at the medium prices (PRICES.trimmingMedium) in these areas,
